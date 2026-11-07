@@ -289,7 +289,7 @@ agnostic_local_resource("wait-for-gateway-crds", cmd=["./tilt/scripts/wait-for.s
 k8s_resource(new_name="kgateway-setup", objects=gateway_setup, resource_deps=["namespaces", "wait-for-gateway-crds"], labels=["kgateway"])
 k8s_resource(workload="kgateway", resource_deps=["kgateway-setup"], labels=["kgateway"])
 
-_, monitoring_yaml = filter_yaml(helm_with_build_cache("ops/monitoring", namespace="faf-ops", values=["config/local.yaml", "ops/monitoring/values-local.yaml"]), kind="Job")
+monitoring_yaml = helm_with_build_cache("ops/monitoring", namespace="faf-ops", values=["config/local.yaml", "ops/monitoring/values-local.yaml"])
 k8s_yaml(monitoring_yaml)
 
 monitoring_accounts = []
@@ -321,6 +321,8 @@ k8s_resource(workload="monitoring-alloy-operator", resource_deps=["monitoring-se
 k8s_resource(workload="monitoring-victoria-metrics-operator", objects=["monitoring-victoria-metrics-operator-admission:validatingwebhookconfiguration"], resource_deps=["monitoring-setup"], labels=["monitoring"])
 k8s_resource(new_name="monitoring-k8s-stack", objects=["monitoring-victoria-metrics-k8s-stack-core-dns:service", "monitoring-victoria-metrics-k8s-stack-kube-controller-manager:service", "monitoring-victoria-metrics-k8s-stack-kube-etcd:service", "monitoring-victoria-metrics-k8s-stack-kube-scheduler:service"], resource_deps=["monitoring-setup"], labels=["monitoring"])
 k8s_resource(new_name="monitoring-vm", objects=monitoring_vm, resource_deps=["monitoring-victoria-metrics-operator"], labels=["monitoring"])
+k8s_resource(workload="monitoring-victoria-metrics-operator-cleanup-hook", resource_deps=["monitoring-victoria-metrics-operator"], labels=["monitoring"], trigger_mode=TRIGGER_MODE_MANUAL, auto_init=False)
+k8s_resource(workload="monitoring-victoria-metrics-k8s-stack-sync-job", resource_deps=["monitoring-setup"], labels=["monitoring"])
 
 # The alloy and victoria metrics operators put finalizers on their custom resources. When tilt deletes the operators and
 # custom resources together, the finalizers are never removed, which leaves the custom resources, their CRDs and the namespace stuck terminating.
