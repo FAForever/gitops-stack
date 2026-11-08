@@ -466,6 +466,10 @@ player_service_deps = []
 player_service_labels = ["lobby"]
 proxy_local_service_if_set(service_name="faf-player-service", service_chart="apps/faf-player-service", service_namespace="faf-apps", service_deps=player_service_deps, service_labels=player_service_labels)
 
+game_service_deps = rabbitmq_setup_resources + mariadb_setup_resources
+game_service_labels = ["lobby"]
+proxy_local_service_if_set(service_name="faf-game-service", service_chart="apps/faf-game-service", service_namespace="faf-apps", service_deps=game_service_deps, service_labels=game_service_labels)
+
 replay_server_deps = ["faf-db-migrations"]
 replay_server_labels = ["replay"]
 proxy_local_service_if_set(service_name="faf-replay-server", service_chart="apps/faf-replay-server", service_namespace="faf-apps", service_deps=replay_server_deps, service_labels=replay_server_labels)
