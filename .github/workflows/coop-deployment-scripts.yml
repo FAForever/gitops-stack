@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       # same image the deployment CronJobs use
-      image: gradle:9.4-jdk21
+      image: gradle:9.9-jdk21
 
     steps:
       - uses: actions/checkout@v7
