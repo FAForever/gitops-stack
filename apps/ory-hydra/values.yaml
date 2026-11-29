@@ -9,9 +9,21 @@ cors:
 clients:
   - name: "FAF Client"
     id: "2e8808cf-5889-469b-b2c3-01f0cc58c4af"
-    grantType: "authorization_code,refresh_token,urn:ietf:params:oauth:grant-type:device_code"
-    scope: "openid,email,offline,public_profile,lobby,upload_map,upload_mod"
-    redirectUri: "http://127.0.0.1"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+      - "urn:ietf:params:oauth:grant-type:device_code"
+    scopes:
+      - "openid"
+      - "email"
+      - "offline"
+      - "public_profile"
+      - "lobby"
+      - "upload_map"
+      - "upload_mod"
+      - "upload_desync_report"
+    redirectUris:
+      - "http://127.0.0.1"
     logoUri: "https://$BASE_DOMAIN/images/faf-logo.png"
     tosUri: "https://$BASE_DOMAIN/tos"
     policyUri: "https://$BASE_DOMAIN/privacy"
@@ -19,9 +31,19 @@ clients:
 
   - name: "FAF Classic Client (Python)"
     id: "95ecec08-29c1-4c48-ae0a-b000ff349cb8"
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,lobby,public_profile,upload_map,upload_mod"
-    redirectUri: "http://localhost,http://127.0.0.1"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "lobby"
+      - "public_profile"
+      - "upload_map"
+      - "upload_mod"
+    redirectUris:
+      - "http://localhost"
+      - "http://127.0.0.1"
     logoUri: "https://$BASE_DOMAIN/images/faf-logo.png"
     tosUri: "https://$BASE_DOMAIN/tos"
     policyUri: "https://$BASE_DOMAIN/privacy"
@@ -29,9 +51,19 @@ clients:
 
   - name: "FAF Rust Client"
     id: "03c2132b-b5f8-4cbd-9901-499e83700f45"
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,lobby,public_profile,upload_map,upload_mod"
-    redirectUri: "http://localhost,http://127.0.0.1"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "lobby"
+      - "public_profile"
+      - "upload_map"
+      - "upload_mod"
+    redirectUris:
+      - "http://localhost"
+      - "http://127.0.0.1"
     logoUri: "https://$BASE_DOMAIN/images/faf-logo.png"
     tosUri: "https://$BASE_DOMAIN/tos"
     policyUri: "https://$BASE_DOMAIN/privacy"
@@ -39,9 +71,21 @@ clients:
 
   - name: "FAF Moderator Client"
     id: "8ff5c14f-60e2-41b9-b594-a641dc5013be"
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,public_profile,upload_avatar,administrative_actions,read_sensible_userdata,manage_vault"
-    redirectUri: "http://localhost,http://localhost:8080/,http://127.0.0.1"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "public_profile"
+      - "upload_avatar"
+      - "administrative_actions"
+      - "read_sensible_userdata"
+      - "manage_vault"
+    redirectUris:
+      - "http://localhost"
+      - "http://localhost:8080/"
+      - "http://127.0.0.1"
     logoUri: "https://$BASE_DOMAIN/images/faf-logo.png"
     tosUri: "https://$BASE_DOMAIN/tos"
     policyUri: "https://$BASE_DOMAIN/privacy"
@@ -50,9 +94,23 @@ clients:
 
   - name: "Ethereal FAF client"
     id: "b05039ed-e2ab-4fb6-8a7f-e6ecdcc2edcd"
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,public_profile,lobby,upload_map,upload_mod"
-    redirectUri: "http://localhost,http://localhost:57728,http://localhost:59573,http://localhost:58256,http://localhost:53037,http://localhost:51360"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "public_profile"
+      - "lobby"
+      - "upload_map"
+      - "upload_mod"
+    redirectUris:
+      - "http://localhost"
+      - "http://localhost:57728"
+      - "http://localhost:59573"
+      - "http://localhost:58256"
+      - "http://localhost:53037"
+      - "http://localhost:51360"
     logoUri: "https://raw.githubusercontent.com/Eternal-ll/Ethereal-FAF-Client/master/Logo/OAuth.svg"
     clientUri: "https://github.com/Eternal-ll/Ethereal-FAF-Client"
     tokenEndpointAuthMethod: "none"
@@ -63,9 +121,17 @@ clients:
       name: faf-website
       key: OAUTH_CLIENT_SECRET
     skipConsent: true
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,public_profile,write_account_data"
-    redirectUri: "https://www.$BASE_DOMAIN/callback,https://www.$BASE_DOMAIN/auth"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "public_profile"
+      - "write_account_data"
+    redirectUris:
+      - "https://www.$BASE_DOMAIN/callback"
+      - "https://www.$BASE_DOMAIN/auth"
     tosUri: "https://$BASE_DOMAIN/tos"
     policyUri: "https://$BASE_DOMAIN/privacy"
     logoUri: "https://$BASE_DOMAIN/images/faf-logo.png"
@@ -77,8 +143,10 @@ clients:
     secret:
       name: faf-website
       key: OAUTH_M2M_CLIENT_SECRET
-    grantType: "client_credentials"
-    scope: "public_profile"
+    grantTypes:
+      - "client_credentials"
+    scopes:
+      - "public_profile"
     tokenEndpointAuthMethod: "client_secret_post"
 
   - name: "FAF Web (public)"
@@ -86,15 +154,23 @@ clients:
     secret:
       name: ory-hydra
       key: FAFWEB_M2M_SECRET
-    grantType: "client_credentials"
-    scope: "public_profile"
+    grantTypes:
+      - "client_credentials"
+    scopes:
+      - "public_profile"
     tokenEndpointAuthMethod: "client_secret_post"
 
   - name: "FAF Web"
     id: "5dfd4eb7-0e09-4bf2-a815-cc0e90b435e6"
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,public_profile"
-    redirectUri: "https://webclient.$BASE_DOMAIN/auth/callback"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "public_profile"
+    redirectUris:
+      - "https://webclient.$BASE_DOMAIN/auth/callback"
     logoUri: "https://$BASE_DOMAIN/images/faf-logo.png"
     tosUri: "https://$BASE_DOMAIN/tos"
     policyUri: "https://$BASE_DOMAIN/privacy"
@@ -106,9 +182,14 @@ clients:
       name: faf-voting
       key: CLIENT_SECRET
     skipConsent: true
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,public_profile"
-    redirectUri: "https://wiki.$BASE_DOMAIN/login/9edbd0f7-b647-46dc-97c9-3a20293cd830/callback"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "public_profile"
+    redirectUris:
+      - "https://wiki.$BASE_DOMAIN/login/9edbd0f7-b647-46dc-97c9-3a20293cd830/callback"
     tosUri: "https://$BASE_DOMAIN/tos"
     policyUri: "https://$BASE_DOMAIN/privacy"
     logoUri: "https://$BASE_DOMAIN/images/faf-logo.png"
@@ -120,9 +201,16 @@ clients:
       name: nodebb
       key: OAUTH_SECRET
     skipConsent: true
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,email,public_profile,lobby"
-    redirectUri: "https://forum.$BASE_DOMAIN/auth/faf-nodebb/callback"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "email"
+      - "public_profile"
+      - "lobby"
+    redirectUris:
+      - "https://forum.$BASE_DOMAIN/auth/faf-nodebb/callback"
     tosUri: "https://$BASE_DOMAIN/tos"
     policyUri: "https://$BASE_DOMAIN/privacy"
     logoUri: "https://$BASE_DOMAIN/images/faf-logo.png"
@@ -133,8 +221,10 @@ clients:
     secret:
       name: ory-hydra
       key: BRACKMAN_DISCORD_SECRET
-    grantType: "client_credentials"
-    scope: "public_profile"
+    grantTypes:
+      - "client_credentials"
+    scopes:
+      - "public_profile"
     tokenEndpointAuthMethod: "client_secret_post"
     owner: "Paul Wayper"
 
@@ -143,8 +233,10 @@ clients:
     secret:
       name: ory-hydra
       key: FAF_QAI_SECRET
-    grantType: "client_credentials"
-    scope: "public_profile"
+    grantTypes:
+      - "client_credentials"
+    scopes:
+      - "public_profile"
     tokenEndpointAuthMethod: "client_secret_post"
 
   - name: "FAF Wiki"
@@ -152,9 +244,14 @@ clients:
     secret:
       name: ory-hydra
       key: WIKIJS_SECRET
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,public_profile"
-    redirectUri: "https://wiki.$BASE_DOMAIN/login/hydra/callback"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "public_profile"
+    redirectUris:
+      - "https://wiki.$BASE_DOMAIN/login/hydra/callback"
     tosUri: "https://$BASE_DOMAIN/tos"
     policyUri: "https://$BASE_DOMAIN/privacy"
     logoUri: "https://$BASE_DOMAIN/images/faf-logo.png"
@@ -165,9 +262,15 @@ clients:
     secret:
       name: ory-hydra
       key: FAFTRACKER_SECRET
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,public_profile"
-    redirectUri: "https://faftracker.xyz/api/auth/callback"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "public_profile"
+    redirectUris:
+      - "https://faftracker.xyz/api/auth/callback"
     logoUri: "https://faftracker.xyz/favicon.svg"
     clientUri: "https://faftracker.xyz"
     tokenEndpointAuthMethod: "client_secret_post"
@@ -177,9 +280,15 @@ clients:
     secret:
       name: ory-hydra
       key: FA_METRICS_CLIENT_SECRET
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,public_profile"
-    redirectUri: "https://faf-auth-proxy.services.atlantishq.de/realms/atlantis/broker/faf/endpoint"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "public_profile"
+    redirectUris:
+      - "https://faf-auth-proxy.services.atlantishq.de/realms/atlantis/broker/faf/endpoint"
     logoUri: "https://fa-metrics.rancher.katzencluster.atlantishq.de/favicon.svg"
     clientUri: "https://faf-auth-proxy.services.atlantishq.de"
     tokenEndpointAuthMethod: "client_secret_post"
@@ -189,18 +298,31 @@ clients:
     secret:
       name: ory-hydra
       key: FAFTOURNEY_SECRET
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,public_profile"
-    redirectUri: "https://tournaments.doodlepros.com/auth/faf/callback,https://tournaments.$BASE_DOMAIN/auth/faf/callback"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "public_profile"
+    redirectUris:
+      - "https://tournaments.doodlepros.com/auth/faf/callback"
+      - "https://tournaments.$BASE_DOMAIN/auth/faf/callback"
     logoUri: "https://tournaments.doodlepros.com/favicon.svg"
     clientUri: "https://tournaments.doodlepros.com"
     tokenEndpointAuthMethod: "client_secret_post"
 
   - name: "Web vault by Jip Wijnia"
     id: "54576b8e-14bc-473d-9f85-31e6327c9e3b"
-    grantType: "authorization_code,refresh_token"
-    scope: "openid,offline,public_profile"
-    redirectUri: "https://vault.jipwijnia.nl/"
+    grantTypes:
+      - "authorization_code"
+      - "refresh_token"
+    scopes:
+      - "openid"
+      - "offline"
+      - "public_profile"
+    redirectUris:
+      - "https://vault.jipwijnia.nl/"
     logoUri: "https://vault.jipwijnia.nl/favicon.png"
     clientUri: "https://github.com/Garanas/scfa-cs-replay"
     tokenEndpointAuthMethod: "none"

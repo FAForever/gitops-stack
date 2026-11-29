@@ -17,7 +17,7 @@ base_domain = cfg.get("base-domain", "faforever.localhost")
 requested_run = cfg.get("run", [])
 
 run_groups = {
-    "client": ["faf-message-broker", "faf-lobby-server", "ergochat", "faf-api", "faf-league-service", "faf-player-service", "faf-game-service", "faf-replay-server", "faf-icebreaker", "faf-user-service"]
+    "client": ["faf-message-broker", "faf-lobby-server", "ergochat", "faf-api", "faf-league-service", "faf-player-service", "faf-replay-server", "faf-icebreaker", "faf-user-service"]
 }
 
 run_resources = []
@@ -269,7 +269,7 @@ for object in decode_yaml_stream(traefik_yaml):
 k8s_resource(new_name="traefik-crds", objects=traefik_crds, labels=["traefik"])
 agnostic_local_resource("wait-for-traefik-crd", cmd=["./tilt/scripts/wait-for.sh", "--for=condition=established", "--timeout=60s", "crd/ingressroutes.traefik.io"], resource_deps=["traefik-crds"], labels=["traefik"])
 k8s_resource(new_name="traefik-setup", objects=traefik_identifiers, resource_deps=["namespaces", "wait-for-traefik-crd"], labels=["traefik"])
-k8s_resource(workload="traefik", port_forwards=["443:8443", "80:8000"], resource_deps=["traefik-setup"], labels=["traefik"], links=[link("http://traefik.{}".format(base_domain), "FAF Traefik")])
+k8s_resource(workload="traefik", resource_deps=["traefik-setup"], labels=["traefik"], links=[link("http://traefik.{}".format(base_domain), "FAF Traefik")])
 
 _, monitoring_yaml = filter_yaml(helm_with_build_cache("ops/monitoring", namespace="faf-ops", values=["config/local.yaml", "ops/monitoring/values-local.yaml"]), kind="Job")
 k8s_yaml(monitoring_yaml)
@@ -403,7 +403,7 @@ k8s_resource(new_name="faf-policy-server-config", objects=["faf-policy-server:co
 # k8s_resource(new_name="faf-content-config", objects=["faf-content:configmap"], labels=["content"])
 # k8s_resource(workload="faf-content", objects=["faf-content:ingressroute", "cors:middleware", "redirect-replay-subdomain:middleware"], resource_deps=["traefik"], labels=["content"], links=[link("http://content.{}".format(base_domain), "FAForever Content")])
 
-user_service_deps = ["faf-db-migrations", "ory-hydra"]
+user_service_deps = ["faf-db-migrations", "ory-hydra", "rabbitmq"]
 user_service_labels = ["user"]
 user_service_links = [link("http://user.{}/register".format(base_domain), "User Service Registration")]
 user_service_patch = {"HYDRA_TOKEN_ISSUER": "http://ory-hydra:4444", "HYDRA_JWKS_URL": "http://ory-hydra:4444/.well-known/jwks.json", "LOBBY_URL":"ws://ws.{}".format(base_domain), "REPLAY_URL":"ws://replay-ws.{}".format(base_domain), "QUARKUS_LOG_CONSOLE_JSON_ENABLED": "false"}

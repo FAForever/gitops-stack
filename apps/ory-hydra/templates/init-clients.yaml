@@ -1,5 +1,38 @@
 {{- $wave := 1 }}
 {{- range .Values.clients }}
+{{- $client := dict
+  "client_id" .id
+  "client_name" .name
+  "grant_types" .grantTypes
+  "scope" (join " " .scopes)
+}}
+{{- if .secret }}
+{{- $_ := set $client "client_secret" "$OAUTH_SECRET" }}
+{{- end }}
+{{- if .skipConsent }}
+{{- $_ := set $client "skip_consent" true }}
+{{- end }}
+{{- if .redirectUris }}
+{{- $_ := set $client "redirect_uris" .redirectUris }}
+{{- end }}
+{{- if .logoUri }}
+{{- $_ := set $client "logo_uri" .logoUri }}
+{{- end }}
+{{- if .tosUri }}
+{{- $_ := set $client "tos_uri" .tosUri }}
+{{- end }}
+{{- if .policyUri }}
+{{- $_ := set $client "policy_uri" .policyUri }}
+{{- end }}
+{{- if .clientUri }}
+{{- $_ := set $client "client_uri" .clientUri }}
+{{- end }}
+{{- if .tokenEndpointAuthMethod }}
+{{- $_ := set $client "token_endpoint_auth_method" .tokenEndpointAuthMethod }}
+{{- end }}
+{{- if .owner }}
+{{- $_ := set $client "owner" .owner }}
+{{- end }}
 ---
 apiVersion: batch/v1
 kind: Job
@@ -36,44 +69,20 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: {{ .secret.name }}
-                  key:  {{ .secret.key }}
-          {{- end}}
-          command: ["/bin/sh", "-c"]
+                  key: {{ .secret.key }}
+          {{- end }}
+          command: [ "/bin/sh", "-c" ]
           args:
             - |
+              set -e
+              # Unquoted heredoc so $BASE_DOMAIN and $OAUTH_SECRET are expanded by the shell
+              cat > /tmp/client.json <<CLIENT_JSON
+              {{- $client | toPrettyJson | nindent 14 }}
+              CLIENT_JSON
               if ! hydra get oauth2-client "{{ .id }}" >/dev/null 2>&1; then
-                hydra create oauth2-client \
-                  --name "{{ .name }}" \
-                  --id "{{ .id }}" \
-                  --grant-type "{{ .grantType }}" \
-                  --scope "{{ .scope }}" \
-                  {{- if .secret }}
-                  --secret "$OAUTH_SECRET" \
-                  {{- end}}
-                  {{- if .skipConsent }}
-                  --skip-consent \
-                  {{- end }}
-                  {{- if .redirectUri }}
-                  --redirect-uri "{{ .redirectUri }}" \
-                  {{- end }}
-                  {{- if .logoUri }}
-                  --logo-uri "{{ .logoUri }}" \
-                  {{- end }}
-                  {{- if .tosUri }}
-                  --tos-uri "{{ .tosUri }}" \
-                  {{- end }}
-                  {{- if .policyUri }}
-                  --policy-uri "{{ .policyUri }}" \
-                  {{- end }}
-                  {{- if .tokenEndpointAuthMethod }}
-                  --token-endpoint-auth-method "{{ .tokenEndpointAuthMethod }}" \
-                  {{- end }}
-                  {{- if .owner }}
-                  --owner "{{ .owner }}" \
-                  {{- end }}
-                  ;
+                hydra create oauth2-client --file /tmp/client.json
               else
-                echo "Client {{ .id }} already exists, skipping."
+                hydra update oauth2-client "{{ .id }}" --file /tmp/client.json
               fi
       restartPolicy: Never
 {{- $wave = add $wave 1 }}
