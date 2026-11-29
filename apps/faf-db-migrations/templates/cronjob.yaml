@@ -20,7 +20,7 @@ spec:
       template:
         spec:
           containers:
-            - image: faforever/faf-db-migrations:v148
+            - image: faforever/faf-db-migrations:v150
               imagePullPolicy: Always
               name: faf-db-migrations
               env:
