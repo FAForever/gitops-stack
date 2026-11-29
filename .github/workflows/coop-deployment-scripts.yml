@@ -23,13 +23,13 @@ jobs:
       image: gradle:9.4-jdk21
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           # nothing here pushes, so the job token has no business staying in .git/config
           persist-credentials: false
 
       - name: Check out the coop missions
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: FAForever/faf-coop-maps
           path: faf-coop-maps
