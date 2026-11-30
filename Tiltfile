@@ -179,9 +179,27 @@ def to_hostpath_storage(yaml):
             
     return encode_yaml_stream(objects)
 
+# Maps a service name to the user creation jobs annotated with faforever/config-source for it, as {"name": resource name, "job": app label}
+service_dependency_resources = {}
+
+def register_service_dependency(object):
+    name = object["metadata"]["name"]
+    annotations = object["metadata"].get("annotations") or {}
+    consumer = annotations.get("faforever/config-source")
+    if not consumer:
+        fail("Missing faforever/config-source annotation on " + name)
+    job = (object["metadata"].get("labels") or {}).get("app")
+    service_dependency_resources.setdefault(consumer, []).append({"name": name, "job": job})
+    return consumer + "-config"
+
+# Returns the user creation resources for a service, optionally only those of the given job (e.g. "mariadb-sync-db-user")
+def service_dependencies(service_name, job_name=None):
+    return [dependency["name"] for dependency in service_dependency_resources.get(service_name, []) if job_name == None or dependency["job"] == job_name]
+
 def proxy_local_service_if_set(service_name, service_chart, service_namespace, additional_values=[], config_patch={}, service_deps=[], service_labels=[], service_links=[]):
     all_service_deps = []
     all_service_deps.extend(service_deps)
+    all_service_deps.extend(service_dependencies(service_name))
     service_objects = []
 
     service_yaml = helm_with_build_cache(service_chart, namespace=service_namespace, values=["config/local.yaml"] + additional_values)
@@ -310,10 +328,8 @@ k8s_yaml(postgres_init_user_yaml)
 k8s_yaml(postgres_resource_yaml)
 k8s_yaml(helm_with_build_cache("apps/faf-postgres", namespace="faf-apps", values=["config/local.yaml"]))
 k8s_resource(workload="postgres", objects=["postgres:configmap", "postgres:secret", "postgres:service:faf-apps"], port_forwards=["5432"], resource_deps=["storage"], labels=["database"])
-postgres_setup_resources = []
 for object in decode_yaml_stream(postgres_init_user_yaml):
-    postgres_setup_resources.append(object["metadata"]["name"])
-    k8s_resource(workload=object["metadata"]["name"], resource_deps=["init-apps", "postgres", "wikijs-config", "ory-hydra-config", "faf-message-broker-config"], labels=["database"])
+    k8s_resource(workload=object["metadata"]["name"], resource_deps=["init-apps", "postgres", register_service_dependency(object)], labels=["database"])
 
 mariadb_yaml = helm_with_build_cache("infra/mariadb", namespace="faf-infra", values=["config/local.yaml"])
 mariadb_init_user_yaml, mariadb_resource_yaml = filter_yaml(mariadb_yaml, {"app": "mariadb-sync-db-user"})
@@ -321,10 +337,8 @@ k8s_yaml(mariadb_init_user_yaml)
 k8s_yaml(mariadb_resource_yaml)
 k8s_yaml(helm_with_build_cache("apps/faf-mariadb", namespace="faf-apps", values=["config/local.yaml"]))
 k8s_resource(workload="mariadb", objects=["mariadb:configmap", "mariadb:secret", "mariadb:service:faf-apps"], port_forwards=["3306"], resource_deps=["storage"], labels=["database"])
-mariadb_setup_resources = []
 for object in decode_yaml_stream(mariadb_init_user_yaml):
-    mariadb_setup_resources.append(object["metadata"]["name"])
-    k8s_resource(workload=object["metadata"]["name"], resource_deps=["init-apps", "mariadb", "faf-api-config", "faf-user-service-config", "faf-lobby-server-config", "faf-player-service-config", "faf-replay-server-config", "faf-policy-server-config", "faf-league-service-config", "wordpress-config", "ergochat-config", "faf-icebreaker-config"], labels=["database"])
+    k8s_resource(workload=object["metadata"]["name"], resource_deps=["init-apps", "mariadb", register_service_dependency(object)], labels=["database"])
 
 # mongodb_yaml = helm_with_build_cache("infra/mongodb", namespace="faf-infra", values=["config/local.yaml"])
 # mongodb_init_user_yaml, mongodb_resource_yaml = filter_yaml(mongodb_yaml, {"app": "mongodb-sync-db-user"})
@@ -332,35 +346,33 @@ for object in decode_yaml_stream(mariadb_init_user_yaml):
 # k8s_yaml(mongodb_resource_yaml)
 # k8s_yaml(helm_with_build_cache("apps/faf-mongodb", namespace="faf-apps", values=["config/local.yaml"]))
 # k8s_resource(workload="mongodb", objects=["mongodb:configmap", "mongodb:secret", "mongodb:service:faf-apps"], port_forwards=["27017"], resource_deps=["storage"], labels=["database"])
-# mongodb_setup_resources = []
 # for object in decode_yaml_stream(mongodb_init_user_yaml):
-#     mongodb_setup_resources.append(object["metadata"]["name"])
-#     k8s_resource(workload=object["metadata"]["name"], resource_deps=["init-apps", "mongodb", "nodebb-config"], labels=["database"])
+#     k8s_resource(workload=object["metadata"]["name"], resource_deps=["init-apps", "mongodb", register_service_dependency(object)], labels=["database"])
 
 rabbitmq_yaml = helm_with_build_cache("apps/rabbitmq", namespace="faf-apps", values=["config/local.yaml"])
 rabbitmq_init_user_yaml, rabbitmq_resource_yaml = filter_yaml(rabbitmq_yaml, {"app": "rabbitmq-sync-user"})
 k8s_yaml(rabbitmq_init_user_yaml)
 k8s_yaml(rabbitmq_resource_yaml)
 k8s_resource(workload="rabbitmq", objects=["rabbitmq:configmap", "rabbitmq:secret"], port_forwards=["15672", "5672"], resource_deps=["storage"], labels=["rabbitmq"])
-rabbitmq_setup_resources = []
 for object in decode_yaml_stream(rabbitmq_init_user_yaml):
-    rabbitmq_setup_resources.append(object["metadata"]["name"])
-    k8s_resource(workload=object["metadata"]["name"], resource_deps=["init-apps", "rabbitmq", "faf-api-config", "faf-icebreaker-config", "faf-lobby-server-config", "faf-player-service-config", "faf-message-broker-config", "debezium-config", "faf-league-service-config", "faf-user-service-config"], labels=["rabbitmq"])
+    k8s_resource(workload=object["metadata"]["name"], resource_deps=["init-apps", "rabbitmq", register_service_dependency(object)], labels=["rabbitmq"])
 
 k8s_yaml(cronjob_to_job(helm_with_build_cache("apps/faf-db-migrations", namespace="faf-apps", values=["config/local.yaml"])))
-k8s_resource(workload="faf-db-migrations", objects=["faf-db-migrations:secret"], resource_deps=mariadb_setup_resources, labels=["database"])
+# Migrations run as root and only need the faf database, which the faf-player-service user job creates (it only uses the faf database)
+db_migrations_deps = service_dependencies("faf-player-service", job_name="mariadb-sync-db-user")
+k8s_resource(workload="faf-db-migrations", objects=["faf-db-migrations:secret"], resource_deps=db_migrations_deps, labels=["database"])
 
 k8s_yaml(helm_with_build_cache("apps/ergochat", namespace="faf-apps", values=["config/local.yaml"]))
 k8s_resource(new_name="ergochat-config", objects=["ergochat:configmap", "ergochat:secret"], labels=["chat"])
-k8s_resource(workload="ergochat", objects=["ergochat-webirc:ingressroute"], resource_deps=["traefik"] + mariadb_setup_resources, port_forwards=["8097:8097"], labels=["chat"])
+k8s_resource(workload="ergochat", objects=["ergochat-webirc:ingressroute"], resource_deps=["traefik"] + service_dependencies("ergochat"), port_forwards=["8097:8097"], labels=["chat"])
 
 k8s_yaml(helm_with_build_cache("apps/wordpress", namespace="faf-apps", values=["config/local.yaml"]))
 k8s_resource(new_name="wordpress-config", objects=["wordpress:configmap", "wordpress:secret"], labels=["website"])
-k8s_resource(workload="wordpress", objects=["wordpress:ingressroute"], resource_deps=["traefik"], labels=["website"], links=[link("http://direct.{}".format(base_domain), "FAF Wordpress")])
+k8s_resource(workload="wordpress", objects=["wordpress:ingressroute"], resource_deps=["traefik"] + service_dependencies("wordpress"), labels=["website"], links=[link("http://direct.{}".format(base_domain), "FAF Wordpress")])
 
 k8s_yaml(helm_with_build_cache("apps/wikijs", namespace="faf-apps", values=["config/local.yaml"]))
 k8s_resource(new_name="wikijs-config", objects=["wikijs:configmap", "wikijs:secret", "wikijs-sso:configmap"], labels=["misc"])
-k8s_resource(workload="wikijs", objects=["wikijs:ingressroute"], resource_deps=["traefik"] + postgres_setup_resources, labels=["misc"], links=[link("http://wiki.{}".format(base_domain), "FAF Wiki")])
+k8s_resource(workload="wikijs", objects=["wikijs:ingressroute"], resource_deps=["traefik"] + service_dependencies("wikijs"), labels=["misc"], links=[link("http://wiki.{}".format(base_domain), "FAF Wiki")])
 
 nodebb_config_yaml, _ = filter_yaml(helm_with_build_cache("apps/nodebb", namespace="faf-apps", values=["config/local.yaml"]), kind="ConfigMap|Secret")
 k8s_yaml(nodebb_config_yaml)
@@ -368,7 +380,7 @@ k8s_resource(new_name="nodebb-config", objects=["nodebb:configmap", "nodebb:secr
 
 # k8s_yaml(helm_with_build_cache("apps/nodebb", namespace="faf-apps", values=["config/local.yaml"]))
 # k8s_resource(new_name="nodebb-config", objects=["nodebb:configmap", "nodebb:secret"], labels=["misc"])
-# k8s_resource(workload="nodebb", objects=["nodebb:ingressroute"], resource_deps=["traefik"] + mongodb_setup_resources, labels=["misc"], links=[link("http://forum.{}".format(base_domain), "FAF Forum")])
+# k8s_resource(workload="nodebb", objects=["nodebb:ingressroute"], resource_deps=["traefik"] + service_dependencies("nodebb"), labels=["misc"], links=[link("http://forum.{}".format(base_domain), "FAF Forum")])
 
 k8s_yaml(keep_objects_of_kind(helm_with_build_cache("apps/debezium", namespace="faf-apps", values=["config/local.yaml"]), kinds=["ConfigMap", "Secret"]))
 k8s_resource(new_name="debezium-config", objects=["debezium:configmap", "debezium:secret"], labels=["database"])
@@ -384,7 +396,7 @@ hydra_resources_yaml = patch_config(hydra_resources_yaml, "ory-hydra", hydra_pat
 k8s_yaml(hydra_resources_yaml)
 k8s_yaml(hydra_client_create_yaml)
 k8s_resource(new_name="ory-hydra-config", objects=["ory-hydra:configmap", "ory-hydra:secret"], labels=hydra_labels)
-k8s_resource(workload="ory-hydra-migration", resource_deps=["ory-hydra-config"] + postgres_setup_resources, labels=hydra_labels)
+k8s_resource(workload="ory-hydra-migration", resource_deps=["ory-hydra-config"] + service_dependencies("ory-hydra"), labels=hydra_labels)
 k8s_resource(workload="ory-hydra", objects=["ory-hydra:ingressroute"], resource_deps=hydra_deps, port_forwards=["4444", "4445"], labels=hydra_labels, links=hydra_links)
 
 for object in decode_yaml_stream(hydra_client_create_yaml):
@@ -415,27 +427,27 @@ website_links = [link("http://www.{}".format(base_domain), "FAForever Website")]
 website_patch = {"OAUTH_URL": "http://ory-hydra:4444", "OAUTH_PUBLIC_URL": "http://hydra.{}".format(base_domain), "API_URL": "http://faf-api:8010", "WP_URL": "http://wordpress:80"}
 proxy_local_service_if_set(service_name="faf-website", service_chart="apps/faf-website", service_namespace="faf-apps", service_deps=website_deps, service_labels=website_labels, service_links=website_links, additional_values=["apps/faf-website/values-prod.yaml"], config_patch=website_patch)
 
-api_deps = ["faf-db-migrations", "ory-hydra"] + rabbitmq_setup_resources
+api_deps = ["faf-db-migrations", "ory-hydra"]
 api_labels = ["api"]
 api_links = [link("http://api.{}".format(base_domain), "FAF API")]
 api_patch = {"JWT_FAF_HYDRA_ISSUER": "http://ory-hydra:4444", "REPLAY_DOWNLOAD_URL_FORMAT": "http://replays.{}/%s".format(base_domain), "MOD_DOWNLOAD_URL_FORMAT": "http://content.{}/mods/%s".format(base_domain), "MAP_DOWNLOAD_URL_FORMAT": "http://content.{}/maps/%s".format(base_domain), "FEATURED_MOD_URL_FORMAT":"http://content.{}/legacy-featured-mod-files/%s/%s".format(base_domain), "AVATAR_DOWNLOAD_URL_FORMAT":"http://content.{}/faf/avatars/%s".format(base_domain)}
 proxy_local_service_if_set(service_name="faf-api", service_chart="apps/faf-api", service_namespace="faf-apps", service_deps=api_deps, service_labels=api_labels, service_links=api_links, config_patch=api_patch)
 
-league_service_deps = mariadb_setup_resources + rabbitmq_setup_resources
+league_service_deps = []
 league_service_labels = ["leagues"]
 proxy_local_service_if_set(service_name="faf-league-service", service_chart="apps/faf-league-service", service_namespace="faf-apps", service_deps=league_service_deps, service_labels=league_service_labels)
 
-lobby_server_deps = ["faf-db-migrations"] + rabbitmq_setup_resources
+lobby_server_deps = ["faf-db-migrations"]
 lobby_server_labels = ["lobby"]
 lobby_server_patch = {"HYDRA_JWKS_URI": "http://ory-hydra:4444/.well-known/jwks.json"}
 proxy_local_service_if_set(service_name="faf-lobby-server", service_chart="apps/faf-lobby-server", service_namespace="faf-apps", service_deps=lobby_server_deps, service_labels=lobby_server_labels, config_patch=lobby_server_patch)
 
-message_broker_deps = ["ory-hydra"] + rabbitmq_setup_resources + postgres_setup_resources
+message_broker_deps = ["ory-hydra"]
 message_broker_labels = ["lobby"]
 message_broker_patch = {"HYDRA_TOKEN_ISSUER": "http://ory-hydra:4444", "USE_POLICY_SERVER": "false", "QUARKUS_LOG_CONSOLE_JSON_ENABLED": "false", "QUARKUS_LOG_CATEGORY__COM_FAFOREVER__LEVEL":"DEBUG", "QUARKUS_LOG_CATEGORY__IO_QUARKUS_WEBSOCKETS_NEXT_TRAFFIC__LEVEL":"DEBUG", "QUARKUS_WEBSOCKETS_NEXT_SERVER_TRAFFIC_LOGGING_ENABLED":"true"}
 proxy_local_service_if_set(service_name="faf-message-broker", service_chart="apps/faf-message-broker", service_namespace="faf-apps", service_deps=message_broker_deps, service_labels=message_broker_labels, config_patch=message_broker_patch)
 
-player_service_deps = rabbitmq_setup_resources + mariadb_setup_resources
+player_service_deps = []
 player_service_labels = ["lobby"]
 proxy_local_service_if_set(service_name="faf-player-service", service_chart="apps/faf-player-service", service_namespace="faf-apps", service_deps=player_service_deps, service_labels=player_service_labels)
 
@@ -455,11 +467,9 @@ daily_labels = ["misc"]
 daily_links = [link("http://daily.{}".format(base_domain), "FAF Daily")]
 proxy_local_service_if_set(service_name="faf-daily", service_chart="apps/faf-daily", service_namespace="faf-apps", service_deps=["storage"], service_labels=daily_labels, service_links=daily_links)
 
-icebreaker_deps = ["faf-db-migrations", "ory-hydra"] + rabbitmq_setup_resources
+icebreaker_deps = ["faf-db-migrations", "ory-hydra"]
 icebreaker_labels = ["api"]
 icebreaker_patch = {"HYDRA_URL": "http://ory-hydra:4444", "XIRSYS_ENABLED": "false", "XIRSYS_TURN_ENABLED": "false", "CLOUDFLARE_ENABLED": "false", "QUARKUS_LOG_CONSOLE_JSON_ENABLED": "false"}
 proxy_local_service_if_set(service_name="faf-icebreaker", service_chart="apps/faf-icebreaker", service_namespace="faf-apps", service_deps=icebreaker_deps, service_labels=icebreaker_labels, additional_values=["apps/faf-icebreaker/values-prod.yaml"], config_patch=icebreaker_patch)
-
-
 
 config.set_enabled_resources(run_resources)

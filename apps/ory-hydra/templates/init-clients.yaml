@@ -45,7 +45,7 @@ metadata:
   annotations:
     argocd.argoproj.io/hook: PostSync
     argocd.argoproj.io/hook-delete-policy: HookSucceeded
-    argocd.argoproj.io/sync-wave: '{{ $wave }}'
+    argocd.argoproj.io/sync-wave: '0'
 spec:
   backoffLimit: 1
   template:
