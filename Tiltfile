@@ -322,6 +322,21 @@ k8s_resource(workload="monitoring-victoria-metrics-operator", objects=["monitori
 k8s_resource(new_name="monitoring-k8s-stack", objects=["monitoring-victoria-metrics-k8s-stack-core-dns:service", "monitoring-victoria-metrics-k8s-stack-kube-controller-manager:service", "monitoring-victoria-metrics-k8s-stack-kube-etcd:service", "monitoring-victoria-metrics-k8s-stack-kube-scheduler:service"], resource_deps=["monitoring-setup"], labels=["monitoring"])
 k8s_resource(new_name="monitoring-vm", objects=monitoring_vm, resource_deps=["monitoring-victoria-metrics-operator"], labels=["monitoring"])
 
+# The alloy and victoria metrics operators put finalizers on their custom resources. When tilt deletes the operators and
+# custom resources together, the finalizers are never removed, which leaves the custom resources, their CRDs and the namespace stuck terminating.
+# On tilt down the custom resources are deleted first while the operators still run so they can clean up after themselves.
+if config.tilt_subcommand == "down":
+    monitoring_objects = decode_yaml_stream(monitoring_yaml)
+    monitoring_crd_groups = [object["spec"]["group"] for object in monitoring_objects if object["kind"] == "CustomResourceDefinition"]
+    monitoring_custom_resource_types = []
+    for object in monitoring_objects:
+        group = object["apiVersion"].split("/")[0]
+        resource_type = object["kind"].lower() + "." + group
+        if group in monitoring_crd_groups and resource_type not in monitoring_custom_resource_types:
+            monitoring_custom_resource_types.append(resource_type)
+
+    agnostic_local(["./tilt/scripts/delete-custom-resources.sh"] + monitoring_custom_resource_types)
+
 postgres_yaml = helm_with_build_cache("infra/postgres", namespace="faf-infra", values=["config/local.yaml"])
 postgres_init_user_yaml, postgres_resource_yaml = filter_yaml(postgres_yaml, {"app": "postgres-sync-db-user"})
 k8s_yaml(postgres_init_user_yaml)
