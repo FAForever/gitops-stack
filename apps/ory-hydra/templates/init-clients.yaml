@@ -80,8 +80,10 @@ spec:
               {{- $client | toPrettyJson | nindent 14 }}
               CLIENT_JSON
               if ! hydra get oauth2-client "{{ .id }}" >/dev/null 2>&1; then
-                hydra create oauth2-client --file /tmp/client.json
+                echo "creating client with id {{ .id }}"
+                hydra create oauth2-client --file /tmp/client.json --id {{ .id }}
               else
+                echo "updating client with id {{ .id }}"
                 hydra update oauth2-client "{{ .id }}" --file /tmp/client.json
               fi
       restartPolicy: Never
