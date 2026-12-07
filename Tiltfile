@@ -17,7 +17,7 @@ base_domain = cfg.get("base-domain", "faforever.localhost")
 requested_run = cfg.get("run", [])
 
 run_groups = {
-    "client": ["faf-message-broker", "faf-lobby-server", "ergochat", "faf-api", "faf-league-service", "faf-player-service", "faf-replay-server", "faf-icebreaker", "faf-user-service"]
+    "client": ["faf-message-broker", "faf-lobby-server", "ergochat", "faf-api", "faf-game-service", "faf-league-service", "faf-player-service", "faf-replay-server", "faf-icebreaker", "faf-user-service"]
 }
 
 run_resources = []
