@@ -22,7 +22,7 @@ spec:
         app: wikijs
     spec:
       containers:
-        - image: requarks/wiki:2
+        - image: requarks/wiki:3
           imagePullPolicy: Always
           name: wikijs
           envFrom:
