@@ -195,3 +195,8 @@ k8s-monitoring:
 
 infisical-secret:
   name: grafana
+
+# eturnal TURN VMs outside the cluster, see templates/eturnal-scrape.yaml
+eturnalScrape:
+  enabled: false
+  targets: []
