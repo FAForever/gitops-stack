@@ -15,7 +15,7 @@ data:
   RABBITMQ_HOST: "rabbitmq"
   RABBITMQ_USER: "faf-icebreaker"
   RABBITMQ_PORT: "5672"
-  CLOUDFLARE_ENABLED: "true"
+  CLOUDFLARE_ENABLED: "false"
   XIRSYS_ENABLED: "false"
   XIRSYS_TURN_ENABLED: "false"
   LOKI_BASE_URL: "http://monitoring-loki-gateway.faf-ops.svc"
