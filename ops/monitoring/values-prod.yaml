@@ -1,3 +1,9 @@
 k8s-monitoring:
   cluster:
     name: faforever-com
+
+eturnalScrape:
+  enabled: true
+  targets:
+    - name: faf-turn-linode
+      address: "139.162.142.250:8081"

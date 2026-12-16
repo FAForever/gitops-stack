@@ -1,0 +1,18 @@
+{{- if .Values.eturnalScrape.enabled }}
+# Scrapes eturnal's mod_stats_prometheus on the TURN VMs outside the cluster. The metrics port is plain HTTP without
+# authentication; the VM firewall allows it only from the cluster.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  name: eturnal
+spec:
+  jobName: eturnal
+  targetEndpoints:
+    {{- range .Values.eturnalScrape.targets }}
+    - targets: [{{ .address | quote }}]
+      labels:
+        instance: {{ .name | quote }}
+      path: /metrics
+      interval: 30s
+    {{- end }}
+{{- end }}
