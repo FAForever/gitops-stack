@@ -5,9 +5,11 @@ metadata:
   labels:
     app: faf-game-service
 data:
-  DATABASE_NAME: "faf_lobby"
+  LOBBY_DATABASE_NAME: "faf_lobby"
   DATABASE_USER: "faf-game-service"
-  DATABASE_HOST: "mariadb"
+  LOBBY_DATABASE_HOST: "mariadb"
+  SNAPSHOT_DATABASE_NAME: "faf-game-snapshots"
+  SNAPSHOT_DATABASE_HOST: "postgres"
   RABBITMQ_USER: "faf-game-service"
   RABBITMQ_HOST: "rabbitmq"
   RABBITMQ_PORT: "5672"
