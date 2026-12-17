@@ -17,6 +17,13 @@ databasesAndUsers:
     usernameKey: DATABASE_USER
     passwordKey: DATABASE_PASSWORD
 
+  # Message Broker Database
+  - configMapRef: faf-game-service
+    secretRef: faf-game-service
+    databaseKey: LOBBY_DATABASE_NAME
+    usernameKey: DATABASE_USER
+    passwordKey: DATABASE_PASSWORD
+
   # Others
   - configMapRef: wikijs
     secretRef: wikijs
