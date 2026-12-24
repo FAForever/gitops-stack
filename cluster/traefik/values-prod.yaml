@@ -63,6 +63,8 @@ traefik:
           - "104.24.0.0/14"
           - "172.64.0.0/13"
           - "131.0.72.0/22"
+          # Proxy in Russia for the ru.faforever names
+          - "91.142.74.228/32"
 
     replay-stream:
       port: 15000
