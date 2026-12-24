@@ -17,7 +17,7 @@ base_domain = cfg.get("base-domain", "faforever.localhost")
 requested_run = cfg.get("run", [])
 
 run_groups = {
-    "client": ["faf-message-broker", "faf-lobby-server", "ergochat", "faf-api", "faf-game-service", "faf-league-service", "faf-player-service", "faf-replay-server", "faf-icebreaker", "faf-user-service"]
+    "client": ["faf-message-broker", "faf-lobby-server", "ergochat", "faf-api", "faf-game-service", "faf-rating-service", "faf-league-service", "faf-player-service", "faf-replay-server", "faf-icebreaker", "faf-user-service"]
 }
 
 run_resources = []
@@ -469,6 +469,10 @@ proxy_local_service_if_set(service_name="faf-player-service", service_chart="app
 game_service_deps = ["faf-db-migrations"]
 game_service_labels = ["lobby"]
 proxy_local_service_if_set(service_name="faf-game-service", service_chart="apps/faf-game-service", service_namespace="faf-apps", service_deps=game_service_deps, service_labels=game_service_labels)
+
+rating_service_deps = ["faf-db-migrations"]
+rating_service_labels = ["lobby"]
+proxy_local_service_if_set(service_name="faf-rating-service", service_chart="apps/faf-rating-service", service_namespace="faf-apps", service_deps=rating_service_deps, service_labels=rating_service_labels)
 
 replay_server_deps = ["faf-db-migrations"]
 replay_server_labels = ["replay"]
