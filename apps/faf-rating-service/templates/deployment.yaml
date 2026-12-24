@@ -22,7 +22,7 @@ spec:
         prometheus.io/path: '/q/metrics'
     spec:
       containers:
-        - image: faforever/faf-rating-service:main
+        - image: faforever/faf-rating-service:1.0.0-RC1
           imagePullPolicy: Always
           name: faf-rating-service
           envFrom:

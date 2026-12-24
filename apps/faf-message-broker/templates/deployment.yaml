@@ -22,7 +22,7 @@ spec:
         prometheus.io/path: '/q/metrics'
     spec:
       containers:
-        - image: faforever/faf-message-broker:main
+        - image: faforever/faf-message-broker:1.2.0-rc1
           imagePullPolicy: Always
           name: faf-message-broker
           envFrom:
