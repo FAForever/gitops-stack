@@ -1,9 +1,12 @@
 {{- if .Values.enabled }}
+{{- range $path := list "relay" "cloudflare" }}
+{{- $gateway := index $.Values $path }}
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: faf-relay
-  namespace: {{ .Release.Namespace }}
+  name: faf-{{ $path }}
+  namespace: {{ $.Release.Namespace }}
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
@@ -11,13 +14,19 @@ spec:
   # authenticate it, so only the FAF test proxy may reach this listener.
   podSelector:
     matchLabels:
-      gateway.networking.k8s.io/gateway-name: faf-relay
+      gateway.networking.k8s.io/gateway-name: faf-{{ $path }}
   policyTypes: [Ingress]
+  {{- if $gateway.proxyCIDR }}
   ingress:
     - from:
         - ipBlock:
-            cidr: {{ .Values.relay.proxyCIDR | quote }}
+            cidr: {{ $gateway.proxyCIDR | quote }}
       ports:
         - protocol: TCP
-          port: {{ .Values.relay.port }}
+          port: {{ $gateway.port }}
+  {{- else }}
+  # The staged Cloudflare Gateway has no permitted peers until cutover.
+  ingress: []
+  {{- end }}
+{{- end }}
 {{- end }}

@@ -1,20 +1,17 @@
 # FAF HTTPS traffic
 
-Both paths use the same hostnames and reach the same services. The FAF proxy
-VM forwards TLS over the private vSwitch to the dedicated Kubernetes server.
+Both paths use the same hostnames. The FAF proxy VM forwards TLS over the
+private vSwitch to two separate kgateway Gateways on the dedicated server.
 
 ```text
-Player → Cloudflare      → FAF proxy VM :443  → Dedicated server :8443
-Player → Russian VM :443 → FAF proxy VM :9443 → Dedicated server :19443
+Player → Cloudflare      → FAF proxy VM :443  → faf-cloudflare :8443
+Player → Russian VM :443 → FAF proxy VM :9443 → faf-relay :19443
 ```
 
-- **Cloudflare** terminates the player's TLS connection, sets
-  `CF-Connecting-IP` and opens a new TLS connection to FAF.
-- **Russian relay** passes TLS through both VMs. Each HAProxy forwards the
-  player's IP using PROXY v2. Only the Russian VM can connect to port 9443.
-  Envoy terminates TLS on the server and rebuilds the IP headers.
+- **faf-cloudflare** requires TLS 1.3 from Cloudflare and takes the player IP
+  from `CF-Connecting-IP`. Only this Gateway serves Argo CD, Grafana and Keel.
+- **faf-relay** accepts TLS 1.2 and 1.3 from players. Both VMs pass TLS
+  through and forward the player IP using PROXY v2. Envoy rebuilds the headers.
 
-On test, Traefik still handles Cloudflare. Its replacement listener is internal
-to kgateway. Both listeners serve the player routes. Argo CD, Grafana and Keel
-attach only to the Cloudflare listener. The Russian VM currently forwards only
-`whoami.faforever.xyz` directly to FAF.
+On test, Traefik still owns host port 8443. The Cloudflare Gateway stays
+internal until cutover. The Russian VM currently sends only whoami directly to FAF.

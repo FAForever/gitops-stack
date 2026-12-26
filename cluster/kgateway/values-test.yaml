@@ -1,6 +1,7 @@
 enabled: true
 
 relay:
+  minTLS: "1.2"
   hostIP: "10.0.1.2"
   port: 19443
   proxyCIDR: "10.0.0.3/32"
@@ -12,4 +13,6 @@ kgateway:
     registry: ghcr.io/kgateway-dev
 
 # Stage the Cloudflare listener on the pod only. Traefik still owns host :8443.
-cloudflarePort: 8443
+cloudflare:
+  port: 8443
+  minTLS: "1.3"

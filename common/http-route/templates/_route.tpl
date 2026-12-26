@@ -13,9 +13,9 @@ spec:
       namespace: kgateway
       sectionName: https
     {{- end }}
-    - name: faf-relay
+    - name: faf-cloudflare
       namespace: kgateway
-      sectionName: cloudflare
+      sectionName: https
   hostnames:
     {{- range .hosts }}
     - {{ if . }}{{ . }}.{{ end }}{{ $.root.Values.baseDomain }}

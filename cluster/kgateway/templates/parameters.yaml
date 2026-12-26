@@ -1,9 +1,12 @@
 {{- if .Values.enabled }}
+{{- range $path := list "relay" "cloudflare" }}
+{{- $gateway := index $.Values $path }}
+---
 apiVersion: gateway.kgateway.dev/v1alpha1
 kind: GatewayParameters
 metadata:
-  name: faf-relay
-  namespace: {{ .Release.Namespace }}
+  name: faf-{{ $path }}
+  namespace: {{ $.Release.Namespace }}
 spec:
   kube:
     # CNI forwards the private host port to Envoy. No LoadBalancer or MetalLB.
@@ -14,6 +17,7 @@ spec:
       # On this single node two pods cannot claim the same host port.
       strategy:
         type: Recreate
+    {{- if $gateway.hostIP }}
     # Bind the pilot to the vSwitch interface on faftest2 only.
     deploymentOverlay:
       spec:
@@ -22,8 +26,10 @@ spec:
             containers:
               - name: kgateway-proxy
                 ports:
-                  - containerPort: {{ .Values.relay.port }}
+                  - containerPort: {{ $gateway.port }}
                     protocol: TCP
-                    hostIP: {{ .Values.relay.hostIP | quote }}
-                    hostPort: {{ .Values.relay.port }}
+                    hostIP: {{ $gateway.hostIP | quote }}
+                    hostPort: {{ $gateway.port }}
+    {{- end }}
+{{- end }}
 {{- end }}

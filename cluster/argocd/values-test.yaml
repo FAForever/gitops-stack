@@ -1,4 +1,18 @@
 argo-cd:
+  server:
+    httproute:
+      enabled: true
+      parentRefs: &cloudflare
+        - name: faf-cloudflare
+          namespace: kgateway
+          sectionName: https
+      hostnames: &argoHosts [argocd.faforever.xyz]
+    grpcroute:
+      enabled: true
+      parentRefs: *cloudflare
+      hostnames: *argoHosts
+      rules: [{}]
+
   # Because fucking is the way of life
   configs:
     cm:

@@ -35,27 +35,35 @@ spec:
       upgradeConfig:
         enabledUpgrades:
           - websocket
-  # This override replaces the whole default. Cloudflare supplies the
-  # player's IP in CF-Connecting-IP, while PROXY identifies its edge.
-  # Keep this port off the host and blocked by NetworkPolicy until cutover.
-  perPort:
-    - port: {{ .Values.cloudflarePort }}
-      listener:
-        proxyProtocol:
-          allowRequestsWithoutProxyProtocol: false
-        httpSettings:
-          useRemoteAddress: true
-          xffNumTrustedHops: 1
-          # Drop any earlier proxy chain. Only Cloudflare's visitor header
-          # is authoritative on this listener.
-          earlyRequestHeaderModifier:
-            remove: [forwarded, true-client-ip]
-            set:
-              - name: X-Forwarded-For
-                value: "%REQ(CF-CONNECTING-IP)%"
-              - name: X-Real-IP
-                value: "%REQ(CF-CONNECTING-IP)%"
-          upgradeConfig:
-            enabledUpgrades:
-              - websocket
+---
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: faf-cloudflare
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: faf-cloudflare
+  default:
+    # Cloudflare supplies the player's IP in CF-Connecting-IP. The PROXY
+    # address identifies its edge. Keep this Gateway private until cutover.
+    proxyProtocol:
+      allowRequestsWithoutProxyProtocol: false
+    httpSettings:
+      useRemoteAddress: true
+      xffNumTrustedHops: 1
+      # Drop any earlier proxy chain. Only Cloudflare's visitor header
+      # is authoritative on this listener.
+      earlyRequestHeaderModifier:
+        remove: [forwarded, true-client-ip]
+        set:
+          - name: X-Forwarded-For
+            value: "%REQ(CF-CONNECTING-IP)%"
+          - name: X-Real-IP
+            value: "%REQ(CF-CONNECTING-IP)%"
+      upgradeConfig:
+        enabledUpgrades:
+          - websocket
 {{- end }}
