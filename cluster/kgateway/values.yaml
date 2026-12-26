@@ -1,0 +1,2 @@
+# Traefik continues to own the shared Gateway API CRDs.
+enabled: false

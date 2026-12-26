@@ -1,3 +1,10 @@
+enabled: true
+
+relay:
+  hostIP: "10.0.1.2"
+  port: 19443
+  proxyCIDR: "10.0.0.3/32"
+
 kgateway:
   controller:
     replicaCount: 1

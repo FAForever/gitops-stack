@@ -1,0 +1,35 @@
+{{- if .Values.enabled }}
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: faf-relay
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: faf-relay
+  default:
+    # Both HAProxies forward TLS untouched. The FAF VM sends a PROXY v2
+    # header with the player's address before the TLS handshake.
+    proxyProtocol:
+      allowRequestsWithoutProxyProtocol: false
+    httpSettings:
+      # Use the address from PROXY. Neither TCP hop appends an HTTP
+      # X-Forwarded-For entry, so the number of trusted HTTP hops is zero.
+      useRemoteAddress: true
+      xffNumTrustedHops: 0
+      # Players can send their own IP headers. Strip them before Envoy
+      # builds X-Forwarded-For. The HTTPRoute sets the two FAF headers.
+      earlyRequestHeaderModifier:
+        remove:
+          - forwarded
+          - x-forwarded-for
+          - x-real-ip
+          - cf-connecting-ip
+          - true-client-ip
+      # Allow the HTTP upgrade used by lobby and chat when routes are added.
+      upgradeConfig:
+        enabledUpgrades:
+          - websocket
+{{- end }}

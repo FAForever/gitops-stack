@@ -1,0 +1,2 @@
+# Opt in per environment. This also gates Infisical when prod enables it globally.
+enabled: false

@@ -1,0 +1,20 @@
+{{- if .Values.enabled }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-{{ .Values.baseDomain | replace "." "-" }}
+  # Store the TLS key next to its Gateway. Neither HAProxy needs a copy.
+  namespace: {{ .Release.Namespace }}
+spec:
+  secretName: wildcard-{{ .Values.baseDomain | replace "." "-" }}
+  issuerRef:
+    name: cloudflare-dns
+    kind: ClusterIssuer
+  dnsNames:
+    - {{ .Values.baseDomain | quote }}
+    - "*.{{ .Values.baseDomain }}"
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+{{- end }}

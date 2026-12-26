@@ -1,0 +1,29 @@
+{{- if .Values.enabled }}
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: GatewayParameters
+metadata:
+  name: faf-relay
+  namespace: {{ .Release.Namespace }}
+spec:
+  kube:
+    # CNI forwards the private host port to Envoy. No LoadBalancer or MetalLB.
+    service:
+      type: ClusterIP
+    deployment:
+      replicas: 1
+      # On this single node two pods cannot claim the same host port.
+      strategy:
+        type: Recreate
+    # Bind the pilot to the vSwitch interface on faftest2 only.
+    deploymentOverlay:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: kgateway-proxy
+                ports:
+                  - containerPort: {{ .Values.relay.port }}
+                    protocol: TCP
+                    hostIP: {{ .Values.relay.hostIP | quote }}
+                    hostPort: {{ .Values.relay.port }}
+{{- end }}

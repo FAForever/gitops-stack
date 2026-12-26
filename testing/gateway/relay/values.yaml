@@ -1,3 +1,0 @@
-infisical-secret:
-  name: cloudflare-dns-api-token
-  overrideSecretPath: /cert-manager
