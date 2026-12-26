@@ -6,3 +6,6 @@ http-route:
     - replay-ws
   service: faf-replay-server
   port: 15001
+
+# Set to null to run the replay server with WebSockets only.
+legacyTcpPort: 15000

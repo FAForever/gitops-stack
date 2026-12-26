@@ -46,27 +46,24 @@ spec:
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: faf-cloudflare
-  # Only HTTPS arrives via HAProxy. Replay TCP has no PROXY preamble.
-  perPort:
-    - port: {{ .Values.cloudflare.port }}
-      listener:
-        # Cloudflare supplies the player's IP in CF-Connecting-IP. The PROXY
-        # address identifies its edge.
-        proxyProtocol:
-          allowRequestsWithoutProxyProtocol: false
-        httpSettings:
-          useRemoteAddress: true
-          xffNumTrustedHops: 1
-          # Drop any earlier proxy chain. Only Cloudflare's visitor header
-          # is authoritative on this listener.
-          earlyRequestHeaderModifier:
-            remove: [forwarded, true-client-ip]
-            set:
-              - name: X-Forwarded-For
-                value: "%REQ(CF-CONNECTING-IP)%"
-              - name: X-Real-IP
-                value: "%REQ(CF-CONNECTING-IP)%"
-          upgradeConfig:
-            enabledUpgrades:
-              - websocket
+  default:
+    # Cloudflare supplies the player's IP in CF-Connecting-IP. The PROXY
+    # address identifies its edge.
+    proxyProtocol:
+      allowRequestsWithoutProxyProtocol: false
+    httpSettings:
+      useRemoteAddress: true
+      xffNumTrustedHops: 1
+      # Drop any earlier proxy chain. Only Cloudflare's visitor header
+      # is authoritative on this listener.
+      earlyRequestHeaderModifier:
+        remove: [forwarded, true-client-ip]
+        set:
+          - name: X-Forwarded-For
+            value: "%REQ(CF-CONNECTING-IP)%"
+          - name: X-Real-IP
+            value: "%REQ(CF-CONNECTING-IP)%"
+      upgradeConfig:
+        enabledUpgrades:
+          - websocket
 {{- end }}

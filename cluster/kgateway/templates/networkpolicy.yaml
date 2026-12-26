@@ -23,11 +23,5 @@ spec:
       ports:
         - protocol: TCP
           port: {{ $gateway.port }}
-    {{- if eq $path "cloudflare" }}
-    # Only the raw TCP listener accepts direct player connections.
-    - ports:
-        - protocol: TCP
-          port: {{ $.Values.replay.port }}
-    {{- end }}
 {{- end }}
 {{- end }}

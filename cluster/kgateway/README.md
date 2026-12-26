@@ -15,6 +15,5 @@ Player → Russian VM :443 → FAF proxy VM :9443 → faf-relay :19443
   PROXY v2. Envoy rebuilds the HTTP headers. The Russian VM currently sends
   only whoami directly to FAF.
 
-Raw replay TCP goes straight to the node on port 15000. A separate Service
-exposes only that port on `faf-cloudflare`, where the `replay` listener
-forwards it to `faf-replay-server` through a TCPRoute.
+Replay uploads and live viewing use `wss://replay-ws.faforever.xyz`.
+The HTTPRoute forwards WebSocket traffic to `faf-replay-server:15001`.

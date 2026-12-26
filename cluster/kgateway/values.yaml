@@ -1,2 +1,2 @@
-# The Traefik chart owns the standard Gateway API CRDs. This chart adds TCPRoute.
+# Traefik continues to own the shared Gateway API CRDs.
 enabled: false
