@@ -1,38 +1,21 @@
 argo-cd:
   server:
-    # Argo CD serves HTTPS on the Service's 443 port. Have the chart
-    # provision its own origin certificate and let kgateway verify it.
-    certificate:
-      enabled: true
-      domain: argocd.faforever.xyz
-      issuer:
-        kind: ClusterIssuer
-        name: cloudflare-dns
-    backendTLSPolicy:
-      enabled: true
-      targetRefs:
-        - group: ""
-          kind: Service
-          name: argocd-server
-          sectionName: https
-      validation:
-        hostname: argocd.faforever.xyz
-        wellKnownCACertificates: System
     httproute:
       enabled: true
-      parentRefs: &cloudflare
-        - name: faf-cloudflare
+      parentRefs:
+        - group: gateway.networking.k8s.io
+          kind: Gateway
+          name: faf-cloudflare
           namespace: kgateway
           sectionName: https
-      hostnames: &argoHosts [argocd.faforever.xyz]
-    grpcroute:
-      enabled: true
-      parentRefs: *cloudflare
-      hostnames: *argoHosts
-      rules: [{}]
+      hostnames:
+        - argocd.faforever.xyz
 
-  # Because fucking is the way of life
   configs:
+    params:
+      # kgateway terminates HTTPS and forwards HTTP to Argo CD on port 80.
+      server.insecure: "true"
+
     cm:
       create: true
 
