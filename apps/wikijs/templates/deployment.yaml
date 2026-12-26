@@ -21,6 +21,8 @@ spec:
       labels:
         app: wikijs
     spec:
+      # Let the pod's pause process reap orphaned Git helpers after each wiki sync.
+      shareProcessNamespace: true
       containers:
         - image: requarks/wiki:2
           imagePullPolicy: Always
