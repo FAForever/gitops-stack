@@ -64,6 +64,18 @@ traefik:
           - "172.64.0.0/13"
           - "131.0.72.0/22"
 
+    # Private pilot for whoami. Only the FAF test VM may supply a PROXY header.
+    relay:
+      hostIP: "10.0.1.2"
+      hostPort: 19443
+      port: 19443
+      http:
+        tls:
+          enabled: true
+      proxyProtocol:
+        trustedIPs:
+          - "10.0.0.3/32"
+
     replay-stream:
       port: 15000
       proxyProtocol:

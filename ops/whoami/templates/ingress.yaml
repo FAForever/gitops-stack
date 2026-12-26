@@ -5,6 +5,9 @@ metadata:
 spec:
   entryPoints:
     - websecure
+    {{- if eq .Values.environment "test" }}
+    - relay
+    {{- end }}
   routes:
     - match: Host(`whoami.{{.Values.baseDomain}}`)
       kind: Rule
