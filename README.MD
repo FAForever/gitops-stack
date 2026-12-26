@@ -11,7 +11,7 @@ Every directory below `apps/`, `infra/`, `ops/` and `cluster/` is a Helm chart t
 | `apps/` | FAF services and the third-party apps they rely on (API, lobby server, website, forums, message broker, ...) | `faf-apps` |
 | `infra/` | Databases and other stateful infrastructure (MariaDB, PostgreSQL, MongoDB) | `faf-infra` |
 | `ops/` | Operational tooling (Infisical, Keel, monitoring) | `faf-ops` |
-| `cluster/` | Cluster-wide services that are not FAF-specific (ArgoCD, Traefik, storage). See [cluster/README.md](cluster/README.md) | named after the directory |
+| `cluster/` | Cluster-wide services that are not FAF-specific (ArgoCD, kgateway, storage). See [cluster/README.md](cluster/README.md) | named after the directory |
 | `common/` | Shared library charts used as dependencies by other charts (e.g. `infisical-secret` for pulling secrets from Infisical) | - |
 | `config/` | Environment-wide Helm values (`test.yaml`, `prod.yaml`, `local.yaml`) such as base domain and Infisical environment | - |
 | `tilt/`, `Tiltfile`, `tilt_config.json` | Local development setup, see [Local Development Using Tilt](#local-development-using-tilt) | - |

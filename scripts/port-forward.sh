@@ -2,7 +2,7 @@
 
 printf "Supported:\n"
 printf "[a]rgo-cd\n"
-printf "[t]raefik\n"
+printf "[k]gateway (Tilt)\n"
 printf "[r]abbitmq\n"
 printf "[m]ariadb [port]\n"
 printf "\n"
@@ -20,9 +20,9 @@ case "$type" in
     echo "Access argo-cd on http://localhost:8080"
     kubectl -n argocd port-forward service/argocd-server 8080:80
     ;;
-  t)
-    echo "Access traefik on http://localhost:9000/dashboard/"
-    kubectl -n traefik port-forward daemonset/traefik 9000:9000
+  k)
+    echo "Use your local FAF hostnames on HTTP port 8080 or HTTPS port 8443"
+    kubectl -n kgateway port-forward service/faf-local 8080:80 8443:443
     ;;
   r)
     echo "Access rabbitmq on http://localhost:15672"

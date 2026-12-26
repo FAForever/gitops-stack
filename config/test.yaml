@@ -9,7 +9,6 @@ baseDomain: &baseDomain "faforever.xyz"
 regions: &regions [ru]
 zfs:
   nodeId: "faftest2"
-# Keep the IngressRoutes available for rollback while kgateway serves test.
 fafGatewayEnabled: &fafGatewayEnabled true
 http-route:
   enabled: *fafGatewayEnabled

@@ -90,7 +90,7 @@ def cronjob_to_job(yaml):
     return encode_yaml_stream(objects)
 
 def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""):
-    cache_dir = ".helm-cache"
+    cache_dir = ".helm-cache/gateway-v2"
     
     chart_name = chart.split("/")[-1]
     chart_resource = chart.replace("/", "-") + "-" + specifier
@@ -122,7 +122,7 @@ def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""
         if run_resources:
             run_resources.append(chart_resource_helm_name)
 
-        # A previous Tilt run can have cached IngressRoutes or another base domain.
+        # A previous Tilt run may have cached a different base domain.
         cached_args = str(read_file(os.path.join(chart_cache_path, "args"), default=""))
         if not os.path.exists(cached_yaml) or cached_args != " ".join(command[2:]):
             agnostic_local(command)
@@ -134,9 +134,7 @@ def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""
 
     watch_file(cached_yaml)
 
-    # IngressRoutes are kept in the charts for production and rollback.
     # Both local listeners share one Gateway and accept direct connections.
-    objects = [obj for obj in objects if not obj["apiVersion"].startswith("traefik.io/")]
     for obj in objects:
         if obj["kind"] == "HTTPRoute":
             obj["spec"]["parentRefs"] = [{"name": "faf-local", "namespace": "kgateway"}]
@@ -256,11 +254,7 @@ agnostic_local_resource("create-hosts-file-content", cmd=["./tilt/scripts/print-
 agnostic_local_resource("populate-featured-mod-files", cmd=["./tilt/scripts/update-faf-featured-mod.sh", faf_data_dir], labels=["database"], resource_deps=["faf-db-migrations"], auto_init=False, trigger_mode=TRIGGER_MODE_MANUAL, allow_parallel=True)
 agnostic_local_resource("populate-db", cmd=["./tilt/scripts/populate-database.sh"], labels=["database"], resource_deps=["faf-db-migrations"], auto_init=False, trigger_mode=TRIGGER_MODE_MANUAL, allow_parallel=True)
 
-namespaces = read_yaml_stream("cluster/namespaces.yaml")
-for ns in namespaces:
-    if ns["metadata"]["name"] == "traefik":
-        ns["metadata"]["name"] = "kgateway"
-k8s_yaml(encode_yaml_stream(namespaces))
+k8s_yaml("cluster/namespaces.yaml")
 k8s_yaml(helm_with_build_cache("infra/clusterroles", namespace="faf-infra", values=["config/local.yaml"]))
 k8s_resource(new_name="namespaces", objects=["faf-infra:namespace", "faf-apps:namespace", "faf-ops:namespace", "kgateway:namespace", "replay-mounter:namespace"], labels=["core"])
 k8s_resource(new_name="clusterroles", objects=["read-cm-secrets:clusterrole"], resource_deps=["namespaces"], labels=["core"])
@@ -282,15 +276,12 @@ for object in decode_yaml_stream(storage_yaml):
 
 k8s_resource(new_name="storage", objects=volume_identifiers, labels=["core"], trigger_mode=TRIGGER_MODE_MANUAL)
 
-agnostic_local(["./tilt/scripts/gateway-api.sh"])
-gateway_api = read_yaml_stream(".helm-cache/gateway-api.yaml")
 kgateway_yaml = helm_with_build_cache("cluster/kgateway", namespace="kgateway", values=["config/local.yaml", "cluster/kgateway/values-local.yaml"])
-k8s_yaml(encode_yaml_stream(gateway_api))
 k8s_yaml(kgateway_yaml)
 
 gateway_crds = []
 gateway_setup = []
-for obj in gateway_api + decode_yaml_stream(kgateway_yaml):
+for obj in decode_yaml_stream(kgateway_yaml):
     kind = obj["kind"].lower()
     identifier = obj["metadata"]["name"] + ":" + kind
     if kind == "customresourcedefinition":

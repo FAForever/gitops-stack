@@ -1,9 +1,8 @@
 CONFIGURATION_REFRESH_TIME: 60
 LOG_LEVEL: "INFO"
 
-# The server speaks WebSocket natively on 8003/ws (the defaults). Traefik
-# terminates TLS and forwards directly to this pod, so trust the
-# CF-Connecting-IP header that Cloudflare sets to get the real client IP.
+# kgateway forwards WebSockets to 8003/ws. Both gateways supply the
+# player address in CF-Connecting-IP, including on the relay path.
 WS_FORWARDED_IP_HEADER: "CF-Connecting-IP"
 
 DB_SERVER: "mariadb"

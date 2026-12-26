@@ -35,7 +35,7 @@ spec:
   rules:
     {{- if $.Values.cors.enabled }}
     # Test clients use arbitrary localhost ports. Only echo origins that
-    # match the same allowlist as the Traefik middleware.
+    # match the loopback allowlist.
     - matches:
         - headers:
             - name: Origin

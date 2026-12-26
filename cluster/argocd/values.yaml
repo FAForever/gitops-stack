@@ -17,7 +17,6 @@ argo-cd:
       create: true
 
   server:            
-    # Avoids a permanent out of sync situation with Ingress resources
     metrics:
       enabled: true
       serviceMonitor:

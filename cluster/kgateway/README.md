@@ -36,3 +36,12 @@ because kgateway's CORS policy cannot match those origins by regex.
 Move preflight handling and CORS response headers into each service, then
 switch both to the shared HTTPRoute chart. Keep the loopback allowlist
 test-only and allow credentials only on the user service.
+
+## Gateway API upgrades
+
+Argo CD and Tilt load the same upstream [standard bundle](https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/standard-install.yaml)
+from `crds/gateway-api.yaml`. The `kgateway-crds` dependency supplies kgateway's own APIs.
+When upgrading, replace the bundle in place and verify its release checksum.
+Deleting a CRD would also delete its Gateways or routes.
+
+Gateway API v1.7.1 SHA-256 is `cf9ea2a1d53aec68bacc6cc47985cdd8143b6fb217ef6e6944693555acb67f54`.
