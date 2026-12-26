@@ -154,7 +154,7 @@ Example:
 |---|---|
 | `client` | The minimal set of services needed to connect with the FAF client |
 
-Whenever `run` is set, the `populate-db`, `populate-featured-mod-files`, `create-hosts-file-content` and `reloader` resources and the OAuth client setup jobs are also enabled. Tilt starts the dependencies of every enabled resource (databases, Traefik, Hydra and so on) automatically.
+Whenever `run` is set, the `populate-db`, `populate-featured-mod-files`, `create-hosts-file-content` and `reloader` resources and the OAuth client setup jobs are also enabled. Tilt starts the dependencies of every enabled resource (databases, kgateway, Hydra and so on) automatically.
 
 For example, to run only what the client needs:
 
@@ -180,6 +180,12 @@ The default test data comes from [faf-db](https://github.com/FAForever/db/blob/d
 
 ## Endpoints
 
-Traefik uses the same ingress routes locally as in production, with a base domain of `faforever.localhost`. Services are reachable at `api.faforever.localhost`, `hydra.faforever.localhost`, and so on.
+Tilt runs one kgateway Gateway, `faf-local`, with HTTP on port 80 and HTTPS on 443. It uses the service HTTPRoutes from test and a self-signed certificate for your local domain. No Cloudflare credentials or relay are needed.
+
+With a local load balancer, try <http://hydra.faforever.localhost/.well-known/openid-configuration>. If your cluster has no load balancer (for example, plain Kind), run the following command and use ports 8080 and 8443 for local checks.
+
+```sh
+kubectl -n kgateway port-forward service/faf-local 8080:80 8443:443
+```
 
 These names should resolve to `127.0.0.1` automatically. If they don't, add them to your hosts file. Once all services are up, trigger the `create-hosts-file-content` resource to print the lines you need.

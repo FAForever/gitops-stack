@@ -1,4 +1,4 @@
-{{- if .Values.enabled }}
+{{- if and .Values.enabled (ne .Values.environment "local") }}
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:

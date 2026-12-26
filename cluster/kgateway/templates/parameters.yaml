@@ -1,4 +1,4 @@
-{{- if .Values.enabled }}
+{{- if and .Values.enabled (ne .Values.environment "local") }}
 {{- range $path := list "relay" "cloudflare" }}
 {{- $gateway := index $.Values $path }}
 ---
