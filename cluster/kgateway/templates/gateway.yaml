@@ -11,22 +11,34 @@ spec:
       group: gateway.kgateway.dev
       kind: GatewayParameters
       name: faf-relay
+  # Exact hostnames (including the apex) live on the HTTPRoutes. Each
+  # route names its listener so admin services never attach to the relay.
   listeners:
-    - name: https
+    {{- range $name, $port := dict "https" .Values.relay.port "cloudflare" .Values.cloudflarePort }}
+    - name: {{ $name }}
       protocol: HTTPS
-      hostname: whoami.{{ .Values.baseDomain }}
-      port: {{ .Values.relay.port }}
+      port: {{ $port }}
       tls:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: wildcard-{{ .Values.baseDomain | replace "." "-" }}
+            name: wildcard-{{ $.Values.baseDomain | replace "." "-" }}
         options:
           kgateway.dev/min-tls-version: "1.3"
       allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
         namespaces:
           from: Selector
           selector:
-            matchLabels:
-              kubernetes.io/metadata.name: faf-ops
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - faf-apps
+                  - faf-ops
+                  {{- if eq $name "cloudflare" }}
+                  - argocd
+                  {{- end }}
+    {{- end }}
 {{- end }}

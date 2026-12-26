@@ -1,0 +1,7 @@
+{{- if .Values.fafGatewayEnabled }}
+{{ include "faf.httpRoute" (dict "root" . "hosts" (list "chat")) }}
+  rules:
+    - backendRefs:
+        - name: ergochat
+          port: 8097
+{{- end }}

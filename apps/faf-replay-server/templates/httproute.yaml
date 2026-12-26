@@ -1,0 +1,7 @@
+{{- if .Values.fafGatewayEnabled }}
+{{ include "faf.httpRoute" (dict "root" . "hosts" (list "replay-ws")) }}
+  rules:
+    - backendRefs:
+        - name: faf-replay-server
+          port: 15001
+{{- end }}

@@ -14,5 +14,7 @@ Player → Russian VM :443 → FAF proxy VM :9443 → Dedicated server :19443
   player's IP using PROXY v2. Only the Russian VM can connect to port 9443.
   Envoy terminates TLS on the server and rebuilds the IP headers.
 
-The goal is for kgateway to handle both paths. On test, Traefik still handles
-Cloudflare traffic and kgateway serves only `whoami.faforever.xyz` via the relay.
+On test, Traefik still handles Cloudflare. Its replacement listener is internal
+to kgateway. Both listeners serve the player routes. Argo CD, Grafana and Keel
+attach only to the Cloudflare listener. The Russian VM currently forwards only
+`whoami.faforever.xyz` directly to FAF.

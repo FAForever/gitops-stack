@@ -20,16 +20,42 @@ spec:
       useRemoteAddress: true
       xffNumTrustedHops: 0
       # Players can send their own IP headers. Strip them before Envoy
-      # builds X-Forwarded-For. The HTTPRoute sets the two FAF headers.
+      # builds X-Forwarded-For. Replace both FAF headers with the PROXY address.
       earlyRequestHeaderModifier:
         remove:
           - forwarded
           - x-forwarded-for
-          - x-real-ip
-          - cf-connecting-ip
           - true-client-ip
-      # Allow the HTTP upgrade used by lobby and chat when routes are added.
+        set:
+          - name: CF-Connecting-IP
+            value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+          - name: X-Real-IP
+            value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+      # Lobby and chat use WebSocket upgrades.
       upgradeConfig:
         enabledUpgrades:
           - websocket
+  # This override replaces the whole default. Cloudflare supplies the
+  # player's IP in CF-Connecting-IP, while PROXY identifies its edge.
+  # Keep this port off the host and blocked by NetworkPolicy until cutover.
+  perPort:
+    - port: {{ .Values.cloudflarePort }}
+      listener:
+        proxyProtocol:
+          allowRequestsWithoutProxyProtocol: false
+        httpSettings:
+          useRemoteAddress: true
+          xffNumTrustedHops: 1
+          # Drop any earlier proxy chain. Only Cloudflare's visitor header
+          # is authoritative on this listener.
+          earlyRequestHeaderModifier:
+            remove: [forwarded, true-client-ip]
+            set:
+              - name: X-Forwarded-For
+                value: "%REQ(CF-CONNECTING-IP)%"
+              - name: X-Real-IP
+                value: "%REQ(CF-CONNECTING-IP)%"
+          upgradeConfig:
+            enabledUpgrades:
+              - websocket
 {{- end }}

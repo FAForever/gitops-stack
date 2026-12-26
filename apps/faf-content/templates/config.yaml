@@ -12,6 +12,14 @@ data:
       server_name  localhost;
       root /data;
 
+      {{- if .Values.fafGatewayEnabled }}
+      # HTTPRoute redirects cannot interpolate the game ID. Keep the
+      # rewrite on replay only, including any suffix and query string.
+      if ($host = replay.{{ .Values.baseDomain }}) {
+        rewrite ^/([0-9]+)(.*)$ https://api.{{ .Values.baseDomain }}/game/$1/replay$2 redirect;
+      }
+      {{- end }}
+
       # K8s healthcheck
       # Access the path. If 200 is returned, Nginx can receive requests.
       location /health {

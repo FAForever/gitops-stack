@@ -1,0 +1,3 @@
+{{- if .Values.fafGatewayEnabled }}
+{{ include "faf.loginRules" (dict "root" . "hosts" (list "user") "port" 8080 "credentials" true) }}
+{{- end }}

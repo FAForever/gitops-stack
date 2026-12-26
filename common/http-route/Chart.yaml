@@ -1,0 +1,4 @@
+apiVersion: v2
+name: http-route
+type: library
+version: 1.0.0

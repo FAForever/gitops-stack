@@ -10,3 +10,6 @@ kgateway:
     replicaCount: 1
   image:
     registry: ghcr.io/kgateway-dev
+
+# Stage the Cloudflare listener on the pod only. Traefik still owns host :8443.
+cloudflarePort: 8443

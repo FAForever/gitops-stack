@@ -6,3 +6,6 @@ dependencies:
   - name: infisical-secret
     version: 1.0.0
     repository: file://../../common/infisical-secret
+  - name: http-route
+    version: 1.0.0
+    repository: file://../../common/http-route

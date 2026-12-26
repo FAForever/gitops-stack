@@ -1,0 +1,22 @@
+{{- if .Values.fafGatewayEnabled }}
+{{ include "faf.httpRoute" (dict "root" . "hosts" (list "api")) }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /ice
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: X-Forwarded-Prefix
+                value: /ice
+      backendRefs:
+        - name: faf-icebreaker
+          port: 8080
+{{- end }}

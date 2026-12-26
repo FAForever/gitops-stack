@@ -1,0 +1,7 @@
+{{- if .Values.fafGatewayEnabled }}
+{{ include "faf.httpRoute" (dict "root" . "hosts" (list "api")) }}
+  rules:
+    - backendRefs:
+        - name: faf-api
+          port: 8010
+{{- end }}

@@ -1,0 +1,7 @@
+{{- if .Values.fafGatewayEnabled }}
+{{ include "faf.httpRoute" (dict "root" . "hosts" (list "lobby" "ws")) }}
+  rules:
+    - backendRefs:
+        - name: faf-message-broker
+          port: 8080
+{{- end }}

@@ -1,0 +1,22 @@
+{{- if .Values.fafGatewayEnabled }}
+{{ include "faf.httpRoute" (dict "root" . "hosts" (list "content" "replay")) }}
+  rules:
+    - backendRefs:
+        - name: faf-content
+          port: 80
+---
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: TrafficPolicy
+metadata:
+  name: faf-content-cors
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: faf-relay-faf-content
+  cors:
+    allowOrigins: ["*"]
+    allowMethods: [GET]
+    maxAge: 60
+{{- end }}
