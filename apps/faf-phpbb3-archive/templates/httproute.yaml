@@ -1,7 +1,0 @@
-{{- if .Values.fafGatewayEnabled }}
-{{ include "faf.httpRoute" (dict "root" . "hosts" (list "forums")) }}
-  rules:
-    - backendRefs:
-        - name: faf-phpbb3-archive
-          port: 80
-{{- end }}

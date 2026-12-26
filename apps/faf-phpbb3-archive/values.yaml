@@ -1,0 +1,5 @@
+http-route:
+  hosts:
+    - forums
+  service: faf-phpbb3-archive
+  port: 80

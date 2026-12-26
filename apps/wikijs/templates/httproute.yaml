@@ -1,7 +1,0 @@
-{{- if .Values.fafGatewayEnabled }}
-{{ include "faf.httpRoute" (dict "root" . "hosts" (list "wiki")) }}
-  rules:
-    - backendRefs:
-        - name: wikijs
-          port: 3000
-{{- end }}

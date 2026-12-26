@@ -1,7 +1,0 @@
-{{- if .Values.fafGatewayEnabled }}
-{{ include "faf.httpRoute" (dict "root" . "hosts" (list "www" "" "clans")) }}
-  rules:
-    - backendRefs:
-        - name: faf-website
-          port: 3000
-{{- end }}

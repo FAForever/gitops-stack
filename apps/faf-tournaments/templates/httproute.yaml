@@ -1,7 +1,0 @@
-{{- if .Values.fafGatewayEnabled }}
-{{ include "faf.httpRoute" (dict "root" . "hosts" (list "tournaments")) }}
-  rules:
-    - backendRefs:
-        - name: faf-tournaments
-          port: 8090
-{{- end }}

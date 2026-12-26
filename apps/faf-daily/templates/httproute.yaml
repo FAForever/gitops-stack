@@ -1,7 +1,0 @@
-{{- if .Values.fafGatewayEnabled }}
-{{ include "faf.httpRoute" (dict "root" . "hosts" (list "daily")) }}
-  rules:
-    - backendRefs:
-        - name: faf-daily
-          port: 8090
-{{- end }}

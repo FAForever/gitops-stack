@@ -1,7 +1,0 @@
-{{- if .Values.fafGatewayEnabled }}
-{{ include "faf.httpRoute" (dict "root" . "hosts" (list "grafana") "cloudflareOnly" true) }}
-  rules:
-    - backendRefs:
-        - name: monitoring-grafana
-          port: 80
-{{- end }}

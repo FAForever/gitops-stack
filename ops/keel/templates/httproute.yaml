@@ -1,7 +1,0 @@
-{{- if .Values.fafGatewayEnabled }}
-{{ include "faf.httpRoute" (dict "root" . "hosts" (list "keel") "cloudflareOnly" true) }}
-  rules:
-    - backendRefs:
-        - name: keel
-          port: 9300
-{{- end }}

@@ -4,8 +4,11 @@ infisical-secret:
   enabled: true
   projectSlug: "k3s-cluster-zj-th"
   envSlug: "test"
-baseDomain: "faforever.xyz"
+baseDomain: &baseDomain "faforever.xyz"
 zfs:
   nodeId: "faftest2"
 # Keep Traefik IngressRoutes while testing the parallel kgateway listeners.
-fafGatewayEnabled: true
+fafGatewayEnabled: &fafGatewayEnabled true
+http-route:
+  enabled: *fafGatewayEnabled
+  baseDomain: *baseDomain

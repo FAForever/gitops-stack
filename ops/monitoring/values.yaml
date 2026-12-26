@@ -200,3 +200,10 @@ infisical-secret:
 eturnalScrape:
   enabled: false
   targets: []
+
+http-route:
+  hosts:
+    - grafana
+  service: monitoring-grafana
+  port: 80
+  cloudflareOnly: true

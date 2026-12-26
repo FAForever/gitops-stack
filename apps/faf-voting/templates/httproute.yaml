@@ -1,7 +1,0 @@
-{{- if .Values.fafGatewayEnabled }}
-{{ include "faf.httpRoute" (dict "root" . "hosts" (list "voting")) }}
-  rules:
-    - backendRefs:
-        - name: faf-voting
-          port: 3000
-{{- end }}

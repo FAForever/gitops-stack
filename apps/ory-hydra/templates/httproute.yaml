@@ -1,3 +1,78 @@
 {{- if .Values.fafGatewayEnabled }}
-{{ include "faf.loginRules" (dict "root" . "hosts" (list "hydra") "port" 4444 "credentials" false) }}
+{{- if .Values.cors.enabled }}
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: DirectResponse
+metadata:
+  name: ory-hydra-preflight
+  namespace: {{ .Release.Namespace }}
+spec:
+  status: 204
+---
+{{- end }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: faf-relay-ory-hydra
+  namespace: {{ .Release.Namespace }}
+spec:
+  parentRefs:
+    - name: faf-relay
+      namespace: kgateway
+      sectionName: https
+    - name: faf-cloudflare
+      namespace: kgateway
+      sectionName: https
+  hostnames:
+    - hydra.{{ .Values.baseDomain }}
+  rules:
+    {{- if .Values.cors.enabled }}
+    # Test clients use arbitrary localhost ports. Only echo origins that
+    # match the same allowlist as the Traefik middleware.
+    - matches:
+        - headers:
+            - name: Origin
+              type: RegularExpression
+              value: {{ join "|" .Values.cors.allowOriginListRegex | quote }}
+          method: OPTIONS
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: Vary
+                value: Origin
+            set:
+              - name: Access-Control-Allow-Origin
+                value: "%REQ(ORIGIN)%"
+              - name: Access-Control-Allow-Methods
+                value: "GET, POST, OPTIONS"
+              - name: Access-Control-Allow-Headers
+                value: "Content-Type, Authorization, X-HMAC"
+              - name: Access-Control-Max-Age
+                value: "600"
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.kgateway.dev
+            kind: DirectResponse
+            name: ory-hydra-preflight
+    - matches:
+        - headers:
+            - name: Origin
+              type: RegularExpression
+              value: {{ join "|" .Values.cors.allowOriginListRegex | quote }}
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: Vary
+                value: Origin
+            set:
+              - name: Access-Control-Allow-Origin
+                value: "%REQ(ORIGIN)%"
+      backendRefs:
+        - name: ory-hydra
+          port: 4444
+    {{- end }}
+    - backendRefs:
+        - name: ory-hydra
+          port: 4444
 {{- end }}

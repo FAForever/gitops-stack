@@ -1,7 +1,0 @@
-{{- if .Values.fafGatewayEnabled }}
-{{ include "faf.httpRoute" (dict "root" . "hosts" (list "webclient")) }}
-  rules:
-    - backendRefs:
-        - name: faf-webclient
-          port: 8098
-{{- end }}

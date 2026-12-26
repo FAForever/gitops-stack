@@ -1,0 +1,10 @@
+# The environment provides enabled and baseDomain.
+enabled: false
+baseDomain: ""
+
+# The application provides the host labels, Service name and port.
+# Use "@" for the base domain itself.
+hosts: []
+service: ""
+port: null
+cloudflareOnly: false

@@ -1,2 +1,8 @@
 infisical-secret:
   name: faf-replay-server
+
+http-route:
+  hosts:
+    - replay-ws
+  service: faf-replay-server
+  port: 15001
