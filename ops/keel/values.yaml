@@ -4,3 +4,10 @@ keel:
     # `keel.sh/trigger: poll`. Never set enabled to false: since Keel 0.22 that disables
     # polling for annotated workloads too.
     defaultSchedule: "@every 10m"
+
+http-route:
+  hosts:
+    - keel
+  service: keel
+  port: 9300
+  cloudflareOnly: true

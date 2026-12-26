@@ -1,2 +1,8 @@
 infisical-secret:
   name: wikijs
+
+http-route:
+  hosts:
+    - wiki
+  service: wikijs
+  port: 3000

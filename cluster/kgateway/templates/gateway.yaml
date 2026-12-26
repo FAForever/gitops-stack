@@ -1,0 +1,49 @@
+{{- if and .Values.enabled (ne .Values.environment "local") }}
+{{- range $path := list "relay" "cloudflare" }}
+{{- $gateway := index $.Values $path }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: faf-{{ $path }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  gatewayClassName: kgateway
+  infrastructure:
+    parametersRef:
+      group: gateway.kgateway.dev
+      kind: GatewayParameters
+      name: faf-{{ $path }}
+  # Exact hostnames (including the apex) live on the HTTPRoutes. Each
+  # route names its listener so admin services never attach to the relay.
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: {{ $gateway.port }}
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: wildcard-{{ $.Values.baseDomain | replace "." "-" }}
+        options:
+          kgateway.dev/min-tls-version: {{ $gateway.minTLS | quote }}
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+          {{- if eq $path "cloudflare" }}
+          - kind: GRPCRoute
+          {{- end }}
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - faf-apps
+                  - faf-ops
+                  {{- if eq $path "cloudflare" }}
+                  - argocd
+                  {{- end }}
+{{- end }}
+{{- end }}

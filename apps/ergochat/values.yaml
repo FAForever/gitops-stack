@@ -1,2 +1,8 @@
 infisical-secret:
   name: ergochat
+
+http-route:
+  hosts:
+    - chat
+  service: ergochat
+  port: 8097

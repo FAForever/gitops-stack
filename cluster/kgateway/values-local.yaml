@@ -1,0 +1,6 @@
+enabled: true
+kgateway:
+  controller:
+    replicaCount: 1
+  image:
+    registry: ghcr.io/kgateway-dev

@@ -1,2 +1,9 @@
 infisical-secret:
   name: faf-message-broker
+
+http-route:
+  hosts:
+    - lobby
+    - ws
+  service: faf-message-broker
+  port: 8080

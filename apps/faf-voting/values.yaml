@@ -1,2 +1,8 @@
 infisical-secret:
   name: faf-voting
+
+http-route:
+  hosts:
+    - voting
+  service: faf-voting
+  port: 3000

@@ -1,6 +1,21 @@
 argo-cd:
-  # Because fucking is the way of life
+  server:
+    httproute:
+      enabled: true
+      parentRefs:
+        - group: gateway.networking.k8s.io
+          kind: Gateway
+          name: faf-cloudflare
+          namespace: kgateway
+          sectionName: https
+      hostnames:
+        - argocd.faforever.xyz
+
   configs:
+    params:
+      # kgateway terminates HTTPS and forwards HTTP to Argo CD on port 80.
+      server.insecure: "true"
+
     cm:
       create: true
 

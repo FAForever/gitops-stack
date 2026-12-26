@@ -1,0 +1,59 @@
+{{- if and .Values.enabled (eq .Values.environment "local") }}
+# Tilt caches this self-signed certificate with the Helm render. No DNS credentials.
+{{- $cert := genSelfSignedCert .Values.baseDomain nil (list .Values.baseDomain (printf "*.%s" .Values.baseDomain)) 365 }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: faf-local-tls
+  namespace: {{ .Release.Namespace }}
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $cert.Cert | b64enc }}
+  tls.key: {{ $cert.Key | b64enc }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: faf-local
+  namespace: {{ .Release.Namespace }}
+spec:
+  gatewayClassName: kgateway
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes: &routes
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [faf-apps, faf-ops]
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes: *routes
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: faf-local-tls
+---
+# Local clients connect directly. Keep WebSockets, without a PROXY preamble.
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: faf-local
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: faf-local
+  default:
+    httpSettings:
+      upgradeConfig:
+        enabledUpgrades: [websocket]
+{{- end }}

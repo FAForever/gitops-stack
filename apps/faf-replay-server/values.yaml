@@ -1,2 +1,11 @@
 infisical-secret:
   name: faf-replay-server
+
+http-route:
+  hosts:
+    - replay-ws
+  service: faf-replay-server
+  port: 15001
+
+# Uploads and live viewing share the WebSocket listener. Only production still opts into raw TCP.
+legacyTcpPort: null

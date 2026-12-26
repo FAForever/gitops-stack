@@ -1,2 +1,10 @@
 infisical-secret:
   name: faf-website
+
+http-route:
+  hosts:
+    - www
+    - "@"  # Zone apex
+    - clans
+  service: faf-website
+  port: 3000

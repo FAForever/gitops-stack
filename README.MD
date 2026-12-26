@@ -11,7 +11,7 @@ Every directory below `apps/`, `infra/`, `ops/` and `cluster/` is a Helm chart t
 | `apps/` | FAF services and the third-party apps they rely on (API, lobby server, website, forums, message broker, ...) | `faf-apps` |
 | `infra/` | Databases and other stateful infrastructure (MariaDB, PostgreSQL, MongoDB) | `faf-infra` |
 | `ops/` | Operational tooling (Infisical, Keel, monitoring) | `faf-ops` |
-| `cluster/` | Cluster-wide services that are not FAF-specific (ArgoCD, Traefik, storage). See [cluster/README.md](cluster/README.md) | named after the directory |
+| `cluster/` | Cluster-wide services that are not FAF-specific (ArgoCD, kgateway, storage). See [cluster/README.md](cluster/README.md) | named after the directory |
 | `common/` | Shared library charts used as dependencies by other charts (e.g. `infisical-secret` for pulling secrets from Infisical) | - |
 | `config/` | Environment-wide Helm values (`test.yaml`, `prod.yaml`, `local.yaml`) such as base domain and Infisical environment | - |
 | `tilt/`, `Tiltfile`, `tilt_config.json` | Local development setup, see [Local Development Using Tilt](#local-development-using-tilt) | - |
@@ -154,7 +154,7 @@ Example:
 |---|---|
 | `client` | The minimal set of services needed to connect with the FAF client |
 
-Whenever `run` is set, the `populate-db`, `populate-featured-mod-files`, `create-hosts-file-content` and `reloader` resources and the OAuth client setup jobs are also enabled. Tilt starts the dependencies of every enabled resource (databases, Traefik, Hydra and so on) automatically.
+Whenever `run` is set, the `populate-db`, `populate-featured-mod-files`, `create-hosts-file-content` and `reloader` resources and the OAuth client setup jobs are also enabled. Tilt starts the dependencies of every enabled resource (databases, kgateway, Hydra and so on) automatically.
 
 For example, to run only what the client needs:
 
@@ -180,6 +180,14 @@ The default test data comes from [faf-db](https://github.com/FAForever/db/blob/d
 
 ## Endpoints
 
-Traefik uses the same ingress routes locally as in production, with a base domain of `faforever.localhost`. Services are reachable at `api.faforever.localhost`, `hydra.faforever.localhost`, and so on.
+Tilt runs one kgateway Gateway, `faf-local`, with HTTP on port 80 and HTTPS on 443. It uses the service HTTPRoutes from test and a self-signed certificate for your local domain. No Cloudflare credentials or relay are needed.
+
+Replay uploads and live viewing share `ws://replay-ws.faforever.localhost` on the default domain. The game still connects to the desktop client over local TCP. Tilt disables the legacy server listener on port 15000.
+
+With a local load balancer, try <http://hydra.faforever.localhost/.well-known/openid-configuration>. If your cluster has no load balancer (for example, plain Kind), run the following command and use ports 8080 and 8443 for local checks.
+
+```sh
+kubectl -n kgateway port-forward service/faf-local 8080:80 8443:443
+```
 
 These names should resolve to `127.0.0.1` automatically. If they don't, add them to your hosts file. Once all services are up, trigger the `create-hosts-file-content` resource to print the lines you need.

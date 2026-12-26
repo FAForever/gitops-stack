@@ -1,0 +1,5 @@
+http-route:
+  hosts:
+    - ice-telemetry
+  service: faf-telemetry-server
+  port: 8080

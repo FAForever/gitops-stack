@@ -1,2 +1,8 @@
 infisical-secret:
   name: wordpress
+
+http-route:
+  hosts:
+    - direct
+  service: wordpress
+  port: 80

@@ -1,0 +1,85 @@
+{{- if .Values.fafGatewayEnabled }}
+{{- if .Values.cors.enabled }}
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: DirectResponse
+metadata:
+  name: faf-user-service-preflight
+  namespace: {{ .Release.Namespace }}
+spec:
+  status: 204
+---
+{{- end }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: faf-relay-faf-user-service
+  namespace: {{ .Release.Namespace }}
+spec:
+  parentRefs:
+    - name: faf-relay
+      namespace: kgateway
+      sectionName: https
+    - name: faf-cloudflare
+      namespace: kgateway
+      sectionName: https
+  hostnames:
+    - user.{{ .Values.baseDomain }}
+    {{- range $region := .Values.regions }}
+    - user.{{ $region }}.{{ $.Values.baseDomain }}
+    {{- end }}
+  rules:
+    {{- if .Values.cors.enabled }}
+    # Test clients use arbitrary localhost ports. Only echo origins that
+    # match the loopback allowlist.
+    - matches:
+        - headers:
+            - name: Origin
+              type: RegularExpression
+              value: {{ join "|" .Values.cors.allowOriginListRegex | quote }}
+          method: OPTIONS
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: Vary
+                value: Origin
+            set:
+              - name: Access-Control-Allow-Origin
+                value: "%REQ(ORIGIN)%"
+              - name: Access-Control-Allow-Credentials
+                value: "true"
+              - name: Access-Control-Allow-Methods
+                value: "GET, POST, OPTIONS"
+              - name: Access-Control-Allow-Headers
+                value: "Content-Type, Authorization, X-HMAC"
+              - name: Access-Control-Max-Age
+                value: "600"
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.kgateway.dev
+            kind: DirectResponse
+            name: faf-user-service-preflight
+    - matches:
+        - headers:
+            - name: Origin
+              type: RegularExpression
+              value: {{ join "|" .Values.cors.allowOriginListRegex | quote }}
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: Vary
+                value: Origin
+            set:
+              - name: Access-Control-Allow-Origin
+                value: "%REQ(ORIGIN)%"
+              - name: Access-Control-Allow-Credentials
+                value: "true"
+      backendRefs:
+        - name: faf-user-service
+          port: 8080
+    {{- end }}
+    - backendRefs:
+        - name: faf-user-service
+          port: 8080
+{{- end }}

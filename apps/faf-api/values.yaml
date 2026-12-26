@@ -1,2 +1,8 @@
 infisical-secret:
   name: faf-api
+
+http-route:
+  hosts:
+    - api
+  service: faf-api
+  port: 8010

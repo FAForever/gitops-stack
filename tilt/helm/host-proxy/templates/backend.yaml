@@ -1,0 +1,13 @@
+{{- if and .Values.hostname (not .Values.hostIP) .Values.port }}
+# Keep ExternalName for in-cluster clients. Envoy needs a DNS backend
+# because ExternalName Services have no endpoints for it to discover.
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: Backend
+metadata:
+  name: {{ .Values.name }}
+spec:
+  static:
+    hosts:
+      - host: {{ .Values.hostname | quote }}
+        port: {{ .Values.port }}
+{{- end }}

@@ -1,0 +1,20 @@
+enabled: true
+
+relay:
+  minTLS: "1.2"
+  hostIP: "10.0.1.2"
+  port: 19443
+  proxyCIDR: "10.0.0.3/32"
+
+kgateway:
+  controller:
+    replicaCount: 1
+  image:
+    registry: ghcr.io/kgateway-dev
+
+# HAProxy sends PROXY v2 over the vSwitch. Keep the two trust policies separate.
+cloudflare:
+  hostIP: "10.0.1.2"
+  port: 18443
+  proxyCIDR: "10.0.0.3/32"
+  minTLS: "1.3"

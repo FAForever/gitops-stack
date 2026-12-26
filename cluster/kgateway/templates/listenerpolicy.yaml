@@ -1,0 +1,69 @@
+{{- if and .Values.enabled (ne .Values.environment "local") }}
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: faf-relay
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: faf-relay
+  default:
+    # Both HAProxies forward TLS untouched. The FAF VM sends a PROXY v2
+    # header with the player's address before the TLS handshake.
+    proxyProtocol:
+      allowRequestsWithoutProxyProtocol: false
+    httpSettings:
+      # Use the address from PROXY. Neither TCP hop appends an HTTP
+      # X-Forwarded-For entry, so the number of trusted HTTP hops is zero.
+      useRemoteAddress: true
+      xffNumTrustedHops: 0
+      # Players can send their own IP headers. Strip them before Envoy
+      # builds X-Forwarded-For. Replace both FAF headers with the PROXY address.
+      earlyRequestHeaderModifier:
+        remove:
+          - forwarded
+          - x-forwarded-for
+          - true-client-ip
+        set:
+          - name: CF-Connecting-IP
+            value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+          - name: X-Real-IP
+            value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+      # Lobby and chat use WebSocket upgrades.
+      upgradeConfig:
+        enabledUpgrades:
+          - websocket
+---
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: faf-cloudflare
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: faf-cloudflare
+  default:
+    # Cloudflare supplies the player's IP in CF-Connecting-IP. The PROXY
+    # address identifies its edge.
+    proxyProtocol:
+      allowRequestsWithoutProxyProtocol: false
+    httpSettings:
+      useRemoteAddress: true
+      xffNumTrustedHops: 1
+      # Drop any earlier proxy chain. Only Cloudflare's visitor header
+      # is authoritative on this listener.
+      earlyRequestHeaderModifier:
+        remove: [forwarded, true-client-ip]
+        set:
+          - name: X-Forwarded-For
+            value: "%REQ(CF-CONNECTING-IP)%"
+          - name: X-Real-IP
+            value: "%REQ(CF-CONNECTING-IP)%"
+      upgradeConfig:
+        enabledUpgrades:
+          - websocket
+{{- end }}

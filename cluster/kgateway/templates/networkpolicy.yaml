@@ -1,0 +1,27 @@
+{{- if and .Values.enabled (ne .Values.environment "local") }}
+{{- range $path := list "relay" "cloudflare" }}
+{{- $gateway := index $.Values $path }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: faf-{{ $path }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  # This checks the TCP peer. PROXY headers carry an address but do not
+  # authenticate it, so only the FAF test proxy may reach this listener.
+  podSelector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-name: faf-{{ $path }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: {{ $gateway.proxyCIDR | quote }}
+      ports:
+        - protocol: TCP
+          port: {{ $gateway.port }}
+{{- end }}
+{{- end }}

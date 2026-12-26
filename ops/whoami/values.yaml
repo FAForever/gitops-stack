@@ -1,0 +1,5 @@
+http-route:
+  hosts:
+    - whoami
+  service: whoami
+  port: 80

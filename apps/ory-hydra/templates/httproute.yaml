@@ -1,0 +1,87 @@
+{{- if .Values.fafGatewayEnabled }}
+{{- if .Values.cors.enabled }}
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: DirectResponse
+metadata:
+  name: ory-hydra-preflight
+  namespace: {{ .Release.Namespace }}
+spec:
+  status: 204
+{{- end }}
+{{- /* The empty region keeps the original Service and route names for main and Tilt. */}}
+{{- range $region := prepend .Values.regions "" }}
+{{- $service := "ory-hydra" }}
+{{- $domain := $.Values.baseDomain }}
+{{- if $region }}
+{{- $service = printf "ory-hydra-%s" $region }}
+{{- $domain = printf "%s.%s" $region $.Values.baseDomain }}
+{{- end }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: faf-relay-{{ $service }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  parentRefs:
+    - name: faf-relay
+      namespace: kgateway
+      sectionName: https
+    - name: faf-cloudflare
+      namespace: kgateway
+      sectionName: https
+  hostnames:
+    - hydra.{{ $domain }}
+  rules:
+    {{- if $.Values.cors.enabled }}
+    # Test clients use arbitrary localhost ports. Only echo origins that
+    # match the loopback allowlist.
+    - matches:
+        - headers:
+            - name: Origin
+              type: RegularExpression
+              value: {{ join "|" $.Values.cors.allowOriginListRegex | quote }}
+          method: OPTIONS
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: Vary
+                value: Origin
+            set:
+              - name: Access-Control-Allow-Origin
+                value: "%REQ(ORIGIN)%"
+              - name: Access-Control-Allow-Methods
+                value: "GET, POST, OPTIONS"
+              - name: Access-Control-Allow-Headers
+                value: "Content-Type, Authorization, X-HMAC"
+              - name: Access-Control-Max-Age
+                value: "600"
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.kgateway.dev
+            kind: DirectResponse
+            name: ory-hydra-preflight
+    - matches:
+        - headers:
+            - name: Origin
+              type: RegularExpression
+              value: {{ join "|" $.Values.cors.allowOriginListRegex | quote }}
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: Vary
+                value: Origin
+            set:
+              - name: Access-Control-Allow-Origin
+                value: "%REQ(ORIGIN)%"
+      backendRefs:
+        - name: {{ $service }}
+          port: 4444
+    {{- end }}
+    - backendRefs:
+        - name: {{ $service }}
+          port: 4444
+{{- end }}
+{{- end }}

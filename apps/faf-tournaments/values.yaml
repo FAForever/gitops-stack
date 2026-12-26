@@ -1,2 +1,8 @@
 infisical-secret:
   name: faf-tournaments
+
+http-route:
+  hosts:
+    - tournaments
+  service: faf-tournaments
+  port: 8090

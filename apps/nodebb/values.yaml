@@ -1,2 +1,8 @@
 infisical-secret:
   name: nodebb
+
+http-route:
+  hosts:
+    - forum
+  service: nodebb
+  port: 4567

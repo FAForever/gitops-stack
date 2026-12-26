@@ -23,7 +23,7 @@ jobs:
           path: |
             .helm-cache
             ${{ env.GITHUB_WORKSPACE }}/.registry
-          key: ${{ github.ref_name }}-${{ hashFiles('apps/**/*.yaml', 'cluster/traefik/**/*.yaml', 'cluster/storage/**/*.yaml', 'infra/**/*.yaml', 'ops/monitoring/**/*.yaml') }}
+          key: ${{ github.ref_name }}-${{ hashFiles('apps/**/*.yaml', 'common/**/*.yaml', 'cluster/kgateway/**/*.yaml', 'config/local.yaml', 'tilt/**/*.yaml', 'cluster/storage/**/*.yaml', 'infra/**/*.yaml', 'ops/monitoring/**/*.yaml') }}
           restore-keys: |
             ${{ github.ref_name }}
             develop
@@ -40,4 +40,5 @@ jobs:
       - name: Test Using Local Config
         run: tilt ci --timeout "5m"
 
-      
+      - name: Check HTTP and HTTPS through kgateway
+        run: ./tilt/scripts/check-gateway.sh
