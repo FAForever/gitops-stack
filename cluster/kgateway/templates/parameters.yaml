@@ -17,8 +17,7 @@ spec:
       # On this single node two pods cannot claim the same host port.
       strategy:
         type: Recreate
-    {{- if $gateway.hostIP }}
-    # Bind the pilot to the vSwitch interface on faftest2 only.
+    # Bind HTTPS to the vSwitch interface on faftest2 only.
     deploymentOverlay:
       spec:
         template:
@@ -30,6 +29,5 @@ spec:
                     protocol: TCP
                     hostIP: {{ $gateway.hostIP | quote }}
                     hostPort: {{ $gateway.port }}
-    {{- end }}
 {{- end }}
 {{- end }}

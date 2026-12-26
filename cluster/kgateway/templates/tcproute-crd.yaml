@@ -1,0 +1,6 @@
+{{- if .Values.enabled }}
+{{- /* Only TCPRoute is missing from Traefik's standard Gateway API bundle.
+       Extract it from experimental-install.yaml for the same upstream version.
+       https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.4.0 */}}
+{{ .Files.Get "files/tcproutes.yaml" }}
+{{- end }}

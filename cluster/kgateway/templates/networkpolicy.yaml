@@ -16,7 +16,6 @@ spec:
     matchLabels:
       gateway.networking.k8s.io/gateway-name: faf-{{ $path }}
   policyTypes: [Ingress]
-  {{- if $gateway.proxyCIDR }}
   ingress:
     - from:
         - ipBlock:
@@ -24,9 +23,11 @@ spec:
       ports:
         - protocol: TCP
           port: {{ $gateway.port }}
-  {{- else }}
-  # The staged Cloudflare Gateway has no permitted peers until cutover.
-  ingress: []
-  {{- end }}
+    {{- if eq $path "cloudflare" }}
+    # Only the raw TCP listener accepts direct player connections.
+    - ports:
+        - protocol: TCP
+          port: {{ $.Values.replay.port }}
+    {{- end }}
 {{- end }}
 {{- end }}

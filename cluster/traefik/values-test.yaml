@@ -1,6 +1,8 @@
 traefik:
   deployment:
-    enabled: true
+    # Keep the chart for the shared Gateway API CRDs. Re-enable the
+    # controller before pointing the HTTPS proxy back at 8443 for rollback.
+    enabled: false
     dnsPolicy: ClusterFirstWithHostNet # Required with hostNetwork
 
   additionalArguments:

@@ -45,5 +45,19 @@ spec:
                   {{- if eq $path "cloudflare" }}
                   - argocd
                   {{- end }}
+    {{- if eq $path "cloudflare" }}
+    # Raw game replays arrive directly. Only the HTTPS listener expects PROXY.
+    - name: replay
+      protocol: TCP
+      port: {{ $.Values.replay.port }}
+      allowedRoutes:
+        kinds:
+          - kind: TCPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: faf-apps
+    {{- end }}
 {{- end }}
 {{- end }}

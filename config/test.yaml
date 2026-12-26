@@ -7,7 +7,7 @@ infisical-secret:
 baseDomain: &baseDomain "faforever.xyz"
 zfs:
   nodeId: "faftest2"
-# Keep Traefik IngressRoutes while testing the parallel kgateway listeners.
+# Keep the IngressRoutes available for rollback while kgateway serves test.
 fafGatewayEnabled: &fafGatewayEnabled true
 http-route:
   enabled: *fafGatewayEnabled

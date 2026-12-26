@@ -12,7 +12,16 @@ kgateway:
   image:
     registry: ghcr.io/kgateway-dev
 
-# Stage the Cloudflare listener on the pod only. Traefik still owns host :8443.
+# HAProxy sends PROXY v2 over the vSwitch. Keep the two trust policies separate.
 cloudflare:
-  port: 8443
+  hostIP: "10.0.1.2"
+  port: 18443
+  proxyCIDR: "10.0.0.3/32"
   minTLS: "1.3"
+
+# The replay stream uses the node directly, outside the two HTTPS paths.
+replay:
+  port: 15000
+  nodeIPs:
+    - "88.99.240.117"
+    - "10.0.1.2"
