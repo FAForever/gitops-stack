@@ -33,9 +33,6 @@ traefik:
         respondingTimeouts:
           readTimeout: 60
 
-    replay-stream:
-      port: 15000
-
   # HostNetwork
   service:
     enabled: true

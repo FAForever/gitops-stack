@@ -182,6 +182,8 @@ The default test data comes from [faf-db](https://github.com/FAForever/db/blob/d
 
 Tilt runs one kgateway Gateway, `faf-local`, with HTTP on port 80 and HTTPS on 443. It uses the service HTTPRoutes from test and a self-signed certificate for your local domain. No Cloudflare credentials or relay are needed.
 
+Replay uploads and live viewing share `ws://replay-ws.faforever.localhost` on the default domain. The game still connects to the desktop client over local TCP. Tilt disables the legacy server listener on port 15000.
+
 With a local load balancer, try <http://hydra.faforever.localhost/.well-known/openid-configuration>. If your cluster has no load balancer (for example, plain Kind), run the following command and use ports 8080 and 8443 for local checks.
 
 ```sh

@@ -7,5 +7,5 @@ http-route:
   service: faf-replay-server
   port: 15001
 
-# Set to null to run the replay server with WebSockets only.
-legacyTcpPort: 15000
+# Uploads and live viewing share the WebSocket listener. Only production still opts into raw TCP.
+legacyTcpPort: null
