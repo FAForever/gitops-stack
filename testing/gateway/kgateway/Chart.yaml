@@ -1,0 +1,10 @@
+apiVersion: v2
+name: kgateway
+version: 1.0.0
+dependencies:
+  - name: kgateway-crds
+    version: v2.4.9
+    repository: oci://ghcr.io/kgateway-dev/charts
+  - name: kgateway
+    version: v2.4.9
+    repository: oci://ghcr.io/kgateway-dev/charts
