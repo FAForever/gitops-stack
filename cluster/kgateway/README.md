@@ -13,9 +13,10 @@ Player → Cloudflare      → FAF proxy VM :443  → faf-cloudflare :18443
 Player → Russian VM :443 → FAF proxy VM :9443 → faf-relay :19443
 ```
 
-- **faf-cloudflare** requires TLS 1.3. HAProxy must restrict access to Cloudflare source
-  ranges and Envoy reads the player IP from `CF-Connecting-IP`. Only this
-  Gateway serves Argo CD, Grafana and Keel.
+- **faf-cloudflare** requires TLS 1.3. Hetzner filters public TCP 443 to
+  Cloudflare in production. Test also checks the source in HAProxy. Envoy
+  reads the player IP from `CF-Connecting-IP`. Only this Gateway serves
+  Argo CD, Grafana and Keel.
 - **faf-relay** accepts TLS 1.2 and 1.3. Both VMs forward the player IP using
   PROXY v2. Envoy rebuilds the HTTP headers.
 
@@ -37,8 +38,9 @@ Replay uploads and live viewing share the `replay-ws` WebSocket route to
    under `prod` at `/cert-manager`. Check that the `cloudflare-dns` issuer
    and `kgateway/wildcard-faforever-com` certificate are Ready.
 2. Verify private connectivity from the production proxy to both host ports.
-   Restrict the proxy's 443 frontend to Cloudflare and 9443 to the relay
-   before trusting client addresses. Send PROXY v2 to both Gateways.
+   Check Hetzner's Cloudflare rules for public TCP 443 and restrict TCP 9443
+   to the relay. HAProxy checks the relay peer before accepting its PROXY
+   header and sends PROXY v2 to both Gateways.
 3. Stage the new routes alongside the existing Traefik routes before
    switching HAProxy. The production ApplicationSet prunes removed app
    routes automatically. Coordinate Argo CD separately as its backend
