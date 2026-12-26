@@ -1,0 +1,22 @@
+{{- if .Values.enabled }}
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: cloudflare-dns
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: cloudflare-dns-account
+    solvers:
+      # Limit DNS-01 to the test zone. cert-manager looks up ClusterIssuer
+      # credentials in cert-manager, where the Infisical operator syncs them.
+      - selector:
+          dnsZones:
+            - {{ .Values.baseDomain }}
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: {{ index .Values "infisical-secret" "name" }}
+              key: CLOUDFLARE_API_TOKEN
+{{- end }}

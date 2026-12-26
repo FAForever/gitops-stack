@@ -1,2 +1,8 @@
 infisical-secret:
   name: faf-daily
+
+http-route:
+  hosts:
+    - daily
+  service: faf-daily
+  port: 8090

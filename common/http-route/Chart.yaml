@@ -1,0 +1,4 @@
+apiVersion: v2
+name: http-route
+version: 1.0.0
+description: Route one or more FAF hostnames to a single Service

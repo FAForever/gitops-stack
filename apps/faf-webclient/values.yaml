@@ -1,2 +1,8 @@
 infisical-secret:
   name: faf-webclient
+
+http-route:
+  hosts:
+    - webclient
+  service: faf-webclient
+  port: 8098

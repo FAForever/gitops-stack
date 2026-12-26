@@ -1,0 +1,92 @@
+{{- if .Values.fafGatewayEnabled }}
+{{- range $region := .Values.regions }}
+{{- $name := printf "ory-hydra-%s" $region }}
+{{- $domain := printf "%s.%s" $region $.Values.baseDomain }}
+---
+# Hydra builds absolute links from its configuration. Each regional hostname
+# needs its own public process, but all share the issuer and login state.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app: {{ $name }}
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+    spec:
+      containers:
+        - name: ory-hydra
+          image: {{ $.Values.image.repository }}:{{ $.Values.image.tag }}
+          args: ["serve", "public"]
+          ports:
+            - name: public
+              containerPort: 4444
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: public
+          envFrom:
+            - configMapRef:
+                name: ory-hydra
+          env:
+            # Only the main instance serves the admin API. Leave OAuth client
+            # credentials used by the initialization jobs out of this pod.
+            - name: SECRETS_SYSTEM
+              valueFrom:
+                secretKeyRef:
+                  name: ory-hydra
+                  key: SECRETS_SYSTEM
+            - name: SECRETS_COOKIE
+              valueFrom:
+                secretKeyRef:
+                  name: ory-hydra
+                  key: SECRETS_COOKIE
+                  optional: true
+            # The shared DSN has no query string. Bound each region's pool
+            # independently of the number of CPUs on the node.
+            - name: HYDRA_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ory-hydra
+                  key: DSN
+            - name: DSN
+              value: "$(HYDRA_DATABASE_URL)?max_conns=16&max_idle_conns=2"
+            - name: URLS_SELF_PUBLIC
+              value: "https://hydra.{{ $domain }}"
+            - name: WEBFINGER_OIDC_DISCOVERY_JWKS_URL
+              value: "https://hydra.{{ $domain }}/.well-known/jwks.json"
+            - name: URLS_LOGIN
+              value: "https://user.{{ $domain }}/oauth2/login"
+            - name: URLS_CONSENT
+              value: "https://user.{{ $domain }}/oauth2/consent"
+            - name: URLS_DEVICE_VERIFICATION
+              value: "https://user.{{ $domain }}/oauth2/device-login"
+            - name: URLS_DEVICE_SUCCESS
+              value: "https://user.{{ $domain }}/oauth2/device-done"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app: {{ $name }}
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - name: public
+      port: 4444
+      targetPort: public
+{{- end }}
+{{- end }}

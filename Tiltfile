@@ -29,7 +29,9 @@ for requested in requested_run:
         run_resources.append(requested)
 
 if run_resources:
-    run_resources += ["populate-featured-mod-files", "create-hosts-file-content", "populate-db", "storage", "reloader"]
+    run_resources += ["populate-featured-mod-files", "create-hosts-file-content", "populate-db", "storage"]
+    if not is_ci:
+        run_resources.append("reloader")
 
 data_relative_path = ".local-data"
 if os.name == "nt":
@@ -88,7 +90,7 @@ def cronjob_to_job(yaml):
     return encode_yaml_stream(objects)
 
 def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""):
-    cache_dir = ".helm-cache"
+    cache_dir = ".helm-cache/gateway-v2"
     
     chart_name = chart.split("/")[-1]
     chart_resource = chart.replace("/", "-") + "-" + specifier
@@ -99,6 +101,9 @@ def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""
     command = ["./tilt/scripts/helm-with-cache.sh", chart_cache_path, chart_name, chart, "--include-crds", "--skip-tests"]
     if namespace:
         command.extend(["--namespace", namespace])
+    # Render the same HTTPRoutes as test, including custom --base-domain values.
+    if chart.startswith("apps/") or chart.startswith("ops/"):
+        command.extend(["--set", "fafGatewayEnabled=true", "--set", "http-route.enabled=true", "--set", "http-route.baseDomain=" + base_domain])
     command.extend(value_flags)
     command.extend(set_flags)
     command.extend(["--set", "baseDomain=" + base_domain])
@@ -117,7 +122,9 @@ def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""
         if run_resources:
             run_resources.append(chart_resource_helm_name)
 
-        if not os.path.exists(cached_yaml):
+        # A previous Tilt run may have cached a different base domain.
+        cached_args = str(read_file(os.path.join(chart_cache_path, "args"), default=""))
+        if not os.path.exists(cached_yaml) or cached_args != " ".join(command[2:]):
             agnostic_local(command)
 
         objects = read_yaml_stream(cached_yaml)
@@ -126,6 +133,11 @@ def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""
             objects = read_yaml_stream(cached_yaml)
 
     watch_file(cached_yaml)
+
+    # Both local listeners share one Gateway and accept direct connections.
+    for obj in objects:
+        if obj["kind"] == "HTTPRoute":
+            obj["spec"]["parentRefs"] = [{"name": "faf-local", "namespace": "kgateway"}]
 
     if namespace:
         for object in objects:
@@ -151,10 +163,6 @@ def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""
         job_template_init_containers = job_template_spec.get("initContainers", []) 
         for init_container in job_template_init_containers:
             init_container["imagePullPolicy"] = default_pull_policy
-        if "entryPoints" in spec:
-            entryPoints = spec["entryPoints"]
-            if "websecure" in entryPoints:
-                entryPoints.append("web")
         if not is_ci and (containers or job_template_containers):
             metadata = object["metadata"]
             if "annotations" not in metadata or not metadata["annotations"]:
@@ -214,19 +222,25 @@ def proxy_local_service_if_set(service_name, service_chart, service_namespace, a
         k8s_resource(new_name=service_config_name, objects=config_objects, labels=service_labels)
         all_service_deps.append(service_config_name)
 
-    service_traefik_yaml, service_yaml = filter_yaml(service_yaml, api_version="traefik.io/v1alpha1")
-    if (service_traefik_yaml):
-        k8s_yaml(service_traefik_yaml)
-        
-        for object in decode_yaml_stream(service_traefik_yaml):
-                service_objects.append(object["metadata"]["name"] + ":" + object["kind"].lower())
-        all_service_deps.append("traefik")
+    route_yaml, service_yaml = filter_yaml(service_yaml, kind="HTTPRoute")
+    proxy_settings = ["name=" + service_name]
+    if route_yaml:
+        routes = decode_yaml_stream(route_yaml)
+        for route in routes:
+            service_objects.append(route["metadata"]["name"] + ":httproute")
+            if service_name in local_services:
+                # The host process listens on the port in the service's HTTPRoute.
+                for rule in route["spec"]["rules"]:
+                    for backend in rule.get("backendRefs", []):
+                        proxy_settings = ["name=" + backend["name"], "port=" + str(backend["port"])]
+                        if hostname and not host_ip:
+                            backend.update({"group": "gateway.kgateway.dev", "kind": "Backend"})
+                            backend.pop("port")
+        k8s_yaml(encode_yaml_stream(routes))
+        all_service_deps.append("kgateway")
 
-    if (service_name in local_services):
-        service_ingress_details = extract_ingress_details(service_traefik_yaml)
-        if not service_ingress_details:
-            service_ingress_details = ["name="+service_name]
-        service_proxy_yaml = helm_with_build_cache("tilt/helm/host-proxy", specifier=service_name, namespace=service_namespace, values=["config/local.yaml"], set=host_details+service_ingress_details)
+    if service_name in local_services:
+        service_proxy_yaml = helm_with_build_cache("tilt/helm/host-proxy", specifier=service_name, namespace=service_namespace, values=["config/local.yaml"], set=host_details+proxy_settings)
         k8s_yaml(service_proxy_yaml)
         for object in decode_yaml_stream(service_proxy_yaml):
             service_objects.append(object["metadata"]["name"] + ":" + object["kind"].lower())
@@ -236,22 +250,13 @@ def proxy_local_service_if_set(service_name, service_chart, service_namespace, a
         k8s_resource(workload=service_name, objects=service_objects, resource_deps=all_service_deps, labels=service_labels, links=service_links)
 
 
-def extract_ingress_details(yaml):
-    objects = decode_yaml_stream(yaml)
-    for object in objects:
-        if object["kind"] == "IngressRoute":
-            routes = object["spec"]["routes"]
-            service = routes[0]["services"][0]
-            return ["port=" + str(service["port"]), "name=" + service["name"]]
-    return []
-
 agnostic_local_resource("create-hosts-file-content", cmd=["./tilt/scripts/print-hosts.sh"], labels=["core"], auto_init=False, trigger_mode=TRIGGER_MODE_MANUAL, allow_parallel=True)
 agnostic_local_resource("populate-featured-mod-files", cmd=["./tilt/scripts/update-faf-featured-mod.sh", faf_data_dir], labels=["database"], resource_deps=["faf-db-migrations"], auto_init=False, trigger_mode=TRIGGER_MODE_MANUAL, allow_parallel=True)
 agnostic_local_resource("populate-db", cmd=["./tilt/scripts/populate-database.sh"], labels=["database"], resource_deps=["faf-db-migrations"], auto_init=False, trigger_mode=TRIGGER_MODE_MANUAL, allow_parallel=True)
 
 k8s_yaml("cluster/namespaces.yaml")
 k8s_yaml(helm_with_build_cache("infra/clusterroles", namespace="faf-infra", values=["config/local.yaml"]))
-k8s_resource(new_name="namespaces", objects=["faf-infra:namespace", "faf-apps:namespace", "faf-ops:namespace", "traefik:namespace", "replay-mounter:namespace"], labels=["core"])
+k8s_resource(new_name="namespaces", objects=["faf-infra:namespace", "faf-apps:namespace", "faf-ops:namespace", "kgateway:namespace", "replay-mounter:namespace"], labels=["core"])
 k8s_resource(new_name="clusterroles", objects=["read-cm-secrets:clusterrole"], resource_deps=["namespaces"], labels=["core"])
 k8s_resource(new_name="init-apps", objects=["init-apps:serviceaccount:faf-infra", "init-apps:serviceaccount:faf-apps", "allow-init-apps-read-app-config-infra:rolebinding", "allow-init-apps-read-app-config-apps:rolebinding"], resource_deps=["clusterroles"], labels=["core"])
 
@@ -271,23 +276,23 @@ for object in decode_yaml_stream(storage_yaml):
 
 k8s_resource(new_name="storage", objects=volume_identifiers, labels=["core"], trigger_mode=TRIGGER_MODE_MANUAL)
 
-traefik_yaml = helm_with_build_cache("cluster/traefik", values=["config/local.yaml", "cluster/traefik/values-local.yaml"], set=["traefik.ingressRoute.dashboard.matchRule='Host(`traefik.{}`)'".format(base_domain)], namespace="traefik")
-k8s_yaml(traefik_yaml)
+kgateway_yaml = helm_with_build_cache("cluster/kgateway", namespace="kgateway", values=["config/local.yaml", "cluster/kgateway/values-local.yaml"])
+k8s_yaml(kgateway_yaml)
 
-traefik_identifiers = []
-traefik_crds = []
-for object in decode_yaml_stream(traefik_yaml):
-    name = object["metadata"]["name"]
-    kind = object["kind"].lower()
-    if kind != "deployment" and kind != "service" and kind != "customresourcedefinition":
-        traefik_identifiers.append(name + ":" + kind)
+gateway_crds = []
+gateway_setup = []
+for obj in decode_yaml_stream(kgateway_yaml):
+    kind = obj["kind"].lower()
+    identifier = obj["metadata"]["name"] + ":" + kind
     if kind == "customresourcedefinition":
-        traefik_crds.append(name + ":" + kind)
+        gateway_crds.append(identifier)
+    elif kind not in ["deployment", "service"]:
+        gateway_setup.append(identifier)
 
-k8s_resource(new_name="traefik-crds", objects=traefik_crds, labels=["traefik"])
-agnostic_local_resource("wait-for-traefik-crd", cmd=["./tilt/scripts/wait-for.sh", "--for=condition=established", "--timeout=60s", "crd/ingressroutes.traefik.io"], resource_deps=["traefik-crds"], labels=["traefik"])
-k8s_resource(new_name="traefik-setup", objects=traefik_identifiers, resource_deps=["namespaces", "wait-for-traefik-crd"], labels=["traefik"])
-k8s_resource(workload="traefik", resource_deps=["traefik-setup"], labels=["traefik"], links=[link("http://traefik.{}".format(base_domain), "FAF Traefik")])
+k8s_resource(new_name="kgateway-crds", objects=gateway_crds, labels=["kgateway"])
+agnostic_local_resource("wait-for-gateway-crds", cmd=["./tilt/scripts/wait-for.sh", "--for=condition=established", "--timeout=60s", "crd/gateways.gateway.networking.k8s.io", "crd/httproutes.gateway.networking.k8s.io", "crd/listenerpolicies.gateway.kgateway.dev"], resource_deps=["kgateway-crds"], labels=["kgateway"])
+k8s_resource(new_name="kgateway-setup", objects=gateway_setup, resource_deps=["namespaces", "wait-for-gateway-crds"], labels=["kgateway"])
+k8s_resource(workload="kgateway", resource_deps=["kgateway-setup"], labels=["kgateway"])
 
 _, monitoring_yaml = filter_yaml(helm_with_build_cache("ops/monitoring", namespace="faf-ops", values=["config/local.yaml", "ops/monitoring/values-local.yaml"]), kind="Job")
 k8s_yaml(monitoring_yaml)
@@ -310,7 +315,7 @@ for object in decode_yaml_stream(monitoring_yaml):
 
 k8s_resource(new_name="monitoring-crds", objects=monitoring_crds, resource_deps=["namespaces"], labels=["monitoring"])
 k8s_resource(new_name="monitoring-setup", objects=monitoring_accounts + monitoring_config, resource_deps=["namespaces", "monitoring-crds"], labels=["monitoring"])
-k8s_resource(workload="monitoring-grafana", objects=["grafana:ingressroute"], resource_deps=["monitoring-setup"], labels=["monitoring"], links=[link("http://grafana.{}".format(base_domain), "FAF Grafana")])
+k8s_resource(workload="monitoring-grafana", objects=["faf-relay-monitoring:httproute"], resource_deps=["monitoring-setup", "kgateway"], labels=["monitoring"], links=[link("http://grafana.{}".format(base_domain), "FAF Grafana")])
 k8s_resource(workload="monitoring-kube-state-metrics", resource_deps=["monitoring-setup"], labels=["monitoring"])
 k8s_resource(workload="monitoring-loki", resource_deps=["monitoring-setup"], labels=["monitoring"])
 agnostic_local_resource("wait-for-alloy-crd", cmd=["./tilt/scripts/wait-for.sh", "--for=condition=established", "--timeout=60s", "crd/alloys.collectors.grafana.com"], resource_deps=["monitoring-crds"], labels=["monitoring"])
@@ -379,15 +384,15 @@ k8s_resource(workload="faf-db-migrations", objects=["faf-db-migrations:secret"],
 
 k8s_yaml(helm_with_build_cache("apps/ergochat", namespace="faf-apps", values=["config/local.yaml"]))
 k8s_resource(new_name="ergochat-config", objects=["ergochat:configmap", "ergochat:secret"], labels=["chat"])
-k8s_resource(workload="ergochat", objects=["ergochat-webirc:ingressroute"], resource_deps=["traefik"] + service_dependencies("ergochat"), port_forwards=["8097:8097"], labels=["chat"])
+k8s_resource(workload="ergochat", objects=["faf-relay-ergochat:httproute"], resource_deps=["kgateway"] + service_dependencies("ergochat"), port_forwards=["8097:8097"], labels=["chat"])
 
 k8s_yaml(helm_with_build_cache("apps/wordpress", namespace="faf-apps", values=["config/local.yaml"]))
 k8s_resource(new_name="wordpress-config", objects=["wordpress:configmap", "wordpress:secret"], labels=["website"])
-k8s_resource(workload="wordpress", objects=["wordpress:ingressroute"], resource_deps=["traefik"] + service_dependencies("wordpress"), labels=["website"], links=[link("http://direct.{}".format(base_domain), "FAF Wordpress")])
+k8s_resource(workload="wordpress", objects=["faf-relay-wordpress:httproute"], resource_deps=["kgateway"] + service_dependencies("wordpress"), labels=["website"], links=[link("http://direct.{}".format(base_domain), "FAF Wordpress")])
 
 k8s_yaml(helm_with_build_cache("apps/wikijs", namespace="faf-apps", values=["config/local.yaml"]))
 k8s_resource(new_name="wikijs-config", objects=["wikijs:configmap", "wikijs:secret", "wikijs-sso:configmap"], labels=["misc"])
-k8s_resource(workload="wikijs", objects=["wikijs:ingressroute"], resource_deps=["traefik"] + service_dependencies("wikijs"), labels=["misc"], links=[link("http://wiki.{}".format(base_domain), "FAF Wiki")])
+k8s_resource(workload="wikijs", objects=["faf-relay-wikijs:httproute"], resource_deps=["kgateway"] + service_dependencies("wikijs"), labels=["misc"], links=[link("http://wiki.{}".format(base_domain), "FAF Wiki")])
 
 nodebb_config_yaml, _ = filter_yaml(helm_with_build_cache("apps/nodebb", namespace="faf-apps", values=["config/local.yaml"]), kind="ConfigMap|Secret")
 k8s_yaml(nodebb_config_yaml)
@@ -395,12 +400,12 @@ k8s_resource(new_name="nodebb-config", objects=["nodebb:configmap", "nodebb:secr
 
 # k8s_yaml(helm_with_build_cache("apps/nodebb", namespace="faf-apps", values=["config/local.yaml"]))
 # k8s_resource(new_name="nodebb-config", objects=["nodebb:configmap", "nodebb:secret"], labels=["misc"])
-# k8s_resource(workload="nodebb", objects=["nodebb:ingressroute"], resource_deps=["traefik"] + service_dependencies("nodebb"), labels=["misc"], links=[link("http://forum.{}".format(base_domain), "FAF Forum")])
+# k8s_resource(workload="nodebb", objects=["faf-relay-nodebb:httproute"], resource_deps=["kgateway"] + service_dependencies("nodebb"), labels=["misc"], links=[link("http://forum.{}".format(base_domain), "FAF Forum")])
 
 k8s_yaml(keep_objects_of_kind(helm_with_build_cache("apps/debezium", namespace="faf-apps", values=["config/local.yaml"]), kinds=["ConfigMap", "Secret"]))
 k8s_resource(new_name="debezium-config", objects=["debezium:configmap", "debezium:secret"], labels=["database"])
 
-hydra_deps = ["ory-hydra-migration", "traefik"]
+hydra_deps = ["ory-hydra-migration", "kgateway"]
 hydra_labels = ["hydra"]
 hydra_links = [link("http://hydra.{}/.well-known/openid-configuration".format(base_domain), "Hydra Configuration")]
 hydra_yaml = helm_with_build_cache("apps/ory-hydra", namespace="faf-apps", values=["config/local.yaml"])
@@ -412,7 +417,7 @@ k8s_yaml(hydra_resources_yaml)
 k8s_yaml(hydra_client_create_yaml)
 k8s_resource(new_name="ory-hydra-config", objects=["ory-hydra:configmap", "ory-hydra:secret"], labels=hydra_labels)
 k8s_resource(workload="ory-hydra-migration", resource_deps=["ory-hydra-config"] + service_dependencies("ory-hydra"), labels=hydra_labels)
-k8s_resource(workload="ory-hydra", objects=["ory-hydra:ingressroute"], resource_deps=hydra_deps, port_forwards=["4444", "4445"], labels=hydra_labels, links=hydra_links)
+k8s_resource(workload="ory-hydra", objects=["faf-relay-ory-hydra:httproute"], resource_deps=hydra_deps, port_forwards=["4444", "4445"], labels=hydra_labels, links=hydra_links)
 
 for object in decode_yaml_stream(hydra_client_create_yaml):
     client_create_name = object["metadata"]["name"]
@@ -428,7 +433,7 @@ k8s_resource(new_name="faf-policy-server-config", objects=["faf-policy-server:co
 
 # k8s_yaml(helm_with_build_cache("apps/faf-content", namespace="faf-apps", values=["config/local.yaml"]))
 # k8s_resource(new_name="faf-content-config", objects=["faf-content:configmap"], labels=["content"])
-# k8s_resource(workload="faf-content", objects=["faf-content:ingressroute", "cors:middleware", "redirect-replay-subdomain:middleware"], resource_deps=["traefik"], labels=["content"], links=[link("http://content.{}".format(base_domain), "FAForever Content")])
+# k8s_resource(workload="faf-content", objects=["faf-relay-faf-content:httproute", "faf-content-cors:trafficpolicy"], resource_deps=["kgateway"], labels=["content"], links=[link("http://content.{}".format(base_domain), "FAForever Content")])
 
 user_service_deps = ["faf-db-migrations", "ory-hydra", "rabbitmq"]
 user_service_labels = ["user"]

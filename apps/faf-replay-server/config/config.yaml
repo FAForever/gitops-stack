@@ -1,6 +1,8 @@
 # See faf-rust-replayserver repository, docs/usage.rst for documentation.
 server:
-  port: 15000
+  {{- if .Values.legacyTcpPort }}
+  port: {{ .Values.legacyTcpPort }}
+  {{- end }}
   websocket_port: 15001
   prometheus_port: 8011
   worker_threads: 4

@@ -5,3 +5,6 @@ dependencies:
   - name: keel
     version: 1.2.3
     repository: https://charts.keel.sh
+  - name: http-route
+    version: 1.0.0
+    repository: file://../../common/http-route

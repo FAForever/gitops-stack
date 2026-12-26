@@ -1,0 +1,33 @@
+{{- if and .Values.enabled (ne .Values.environment "local") }}
+{{- range $path := list "relay" "cloudflare" }}
+{{- $gateway := index $.Values $path }}
+---
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: GatewayParameters
+metadata:
+  name: faf-{{ $path }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  kube:
+    # CNI forwards the private host port to Envoy. No LoadBalancer or MetalLB.
+    service:
+      type: ClusterIP
+    deployment:
+      replicas: 1
+      # On this single node two pods cannot claim the same host port.
+      strategy:
+        type: Recreate
+    # Bind HTTPS to the vSwitch interface on faftest2 only.
+    deploymentOverlay:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: kgateway-proxy
+                ports:
+                  - containerPort: {{ $gateway.port }}
+                    protocol: TCP
+                    hostIP: {{ $gateway.hostIP | quote }}
+                    hostPort: {{ $gateway.port }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,24 @@
+{{- if and .Values.enabled (ne .Values.environment "local") }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-{{ .Values.baseDomain | replace "." "-" }}
+  # Store the TLS key next to its Gateway. Neither HAProxy needs a copy.
+  namespace: {{ .Release.Namespace }}
+spec:
+  secretName: wildcard-{{ .Values.baseDomain | replace "." "-" }}
+  issuerRef:
+    name: cloudflare-dns
+    kind: ClusterIssuer
+  dnsNames:
+    - {{ .Values.baseDomain | quote }}
+    - "*.{{ .Values.baseDomain }}"
+    # The wildcard above covers each region's apex. Its services need another level.
+    {{- range $region := .Values.regions }}
+    - "*.{{ $region }}.{{ $.Values.baseDomain }}"
+    {{- end }}
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+{{- end }}

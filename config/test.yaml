@@ -4,6 +4,13 @@ infisical-secret:
   enabled: true
   projectSlug: "k3s-cluster-zj-th"
   envSlug: "test"
-baseDomain: "faforever.xyz"
+baseDomain: &baseDomain "faforever.xyz"
+# The main domain is always available. List only additional relay regions.
+regions: &regions [ru]
 zfs:
   nodeId: "faftest2"
+fafGatewayEnabled: &fafGatewayEnabled true
+http-route:
+  enabled: *fafGatewayEnabled
+  baseDomain: *baseDomain
+  regions: *regions

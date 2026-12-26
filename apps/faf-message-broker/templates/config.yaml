@@ -1,3 +1,12 @@
+{{- /* The broker checks Host before accepting the WebSocket upgrade. */ -}}
+{{- $route := index .Values "http-route" -}}
+{{- $allowedHosts := list -}}
+{{- range $host := $route.hosts -}}
+  {{- $allowedHosts = append $allowedHosts (printf "%s.%s" $host $.Values.baseDomain) -}}
+  {{- range $region := $route.regions -}}
+    {{- $allowedHosts = append $allowedHosts (printf "%s.%s.%s" $host $region $.Values.baseDomain) -}}
+  {{- end -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -15,6 +24,6 @@ data:
   HYDRA_JWKS_URL: "http://ory-hydra:4444/.well-known/jwks.json"
   HYDRA_TOKEN_ISSUER: "https://hydra.{{.Values.baseDomain}}"
   PUBLISH_UNKNOWN_MESSAGES: "true"
-  ALLOWED_HOST: "lobby.{{.Values.baseDomain}},ws.{{.Values.baseDomain}}"
+  ALLOWED_HOST: {{ join "," $allowedHosts | quote }}
   POLICY_SERVER_URL: "http://faf-policy-server:8097"
   REAL_IP_HEADER: "CF-Connecting-IP"

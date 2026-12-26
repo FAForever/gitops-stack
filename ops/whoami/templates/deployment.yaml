@@ -34,20 +34,3 @@ spec:
   - port: 80
     targetPort: 80
   internalTrafficPolicy: Local
-
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: whoami-sticky
-  labels:
-    app: whoami
-  annotations:
-    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
-spec:
-  selector:
-    app: whoami
-  ports:
-  - port: 80
-    targetPort: 80
-  internalTrafficPolicy: Local

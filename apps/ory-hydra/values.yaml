@@ -1,3 +1,4 @@
+regions: []
 image:
   repository: "oryd/hydra"
   tag: "v26.2.0"
