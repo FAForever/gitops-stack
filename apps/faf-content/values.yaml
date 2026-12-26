@@ -1,0 +1,6 @@
+http-route:
+  hosts:
+    - content
+    - replay
+  service: faf-content
+  port: 80
