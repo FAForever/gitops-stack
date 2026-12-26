@@ -1,3 +1,22 @@
+victoria-metrics-k8s-stack:
+  # Test saved the original names as UIDs. Keep them stable across chart upgrades.
+  defaultDatasources:
+    victoriametrics:
+      datasources:
+        - name: VictoriaMetrics
+          type: prometheus
+          access: proxy
+          uid: VictoriaMetrics
+          isDefault: true
+    alertmanager:
+      datasources:
+        - name: Alertmanager
+          access: proxy
+          type: alertmanager
+          uid: Alertmanager
+          jsonData:
+            implementation: prometheus
+
 k8s-monitoring:
   cluster:
     name: faforever-xyz

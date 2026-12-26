@@ -1,3 +1,22 @@
+victoria-metrics-k8s-stack:
+  # Keep the existing Grafana UIDs used by production dashboards and permissions.
+  defaultDatasources:
+    victoriametrics:
+      datasources:
+        - name: VictoriaMetrics
+          type: prometheus
+          access: proxy
+          uid: P4169E866C3094E38
+          isDefault: true
+    alertmanager:
+      datasources:
+        - name: Alertmanager
+          access: proxy
+          type: alertmanager
+          uid: P7647F508D5F54FCB
+          jsonData:
+            implementation: prometheus
+
 k8s-monitoring:
   cluster:
     name: faforever-com
