@@ -1,0 +1,103 @@
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: GatewayParameters
+metadata:
+  name: faf-relay
+  namespace: kgateway
+spec:
+  kube:
+    service:
+      type: ClusterIP
+    deployment:
+      replicas: 1
+      strategy:
+        type: Recreate
+    # Bind the pilot to the vSwitch interface on faftest2 only.
+    deploymentOverlay:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: kgateway-proxy
+                ports:
+                  - containerPort: 19443
+                    protocol: TCP
+                    hostIP: "10.0.1.2"
+                    hostPort: 19443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: faf-relay
+  namespace: kgateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  podSelector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-name: faf-relay
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.0.0.3/32
+      ports:
+        - protocol: TCP
+          port: 19443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: faf-relay
+  namespace: kgateway
+spec:
+  gatewayClassName: kgateway
+  infrastructure:
+    parametersRef:
+      group: gateway.kgateway.dev
+      kind: GatewayParameters
+      name: faf-relay
+  listeners:
+    - name: https
+      protocol: HTTPS
+      hostname: whoami.{{ .Values.baseDomain }}
+      port: 19443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: wildcard-faforever-xyz
+        options:
+          kgateway.dev/min-tls-version: "1.3"
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: faf-ops
+---
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: faf-relay
+  namespace: kgateway
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: faf-relay
+  default:
+    proxyProtocol:
+      allowRequestsWithoutProxyProtocol: false
+    httpSettings:
+      useRemoteAddress: true
+      xffNumTrustedHops: 0
+      earlyRequestHeaderModifier:
+        remove:
+          - forwarded
+          - x-forwarded-for
+          - x-real-ip
+          - cf-connecting-ip
+          - true-client-ip
+      upgradeConfig:
+        enabledUpgrades:
+          - websocket

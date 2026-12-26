@@ -1,0 +1,24 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: faf-relay-whoami
+  namespace: faf-ops
+spec:
+  parentRefs:
+    - name: faf-relay
+      namespace: kgateway
+      sectionName: https
+  hostnames:
+    - whoami.{{ .Values.baseDomain }}
+  rules:
+    - filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: CF-Connecting-IP
+                value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+              - name: X-Real-IP
+                value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+      backendRefs:
+        - name: whoami
+          port: 80
