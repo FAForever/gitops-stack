@@ -23,3 +23,13 @@ Application-generated URLs such as Hydra login redirects still use the main doma
 
 Replay uploads and live viewing use `wss://replay-ws.faforever.xyz`.
 The HTTPRoute forwards WebSocket traffic to `faf-replay-server:15001`.
+
+## Follow-up for local development
+
+Developers run browser clients on arbitrary `localhost` or `127.0.0.1` ports
+against FAF test. The custom Hydra and user service HTTPRoutes handle CORS
+because kgateway's CORS policy cannot match those origins by regex.
+
+Move preflight handling and CORS response headers into each service, then
+switch both to the shared HTTPRoute chart. Keep the loopback allowlist
+test-only and allow credentials only on the user service.
