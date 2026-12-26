@@ -1,2 +1,4 @@
+replicaCount: 1
+
 infisical-secret:
   name: faf-qai
