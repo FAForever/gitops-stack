@@ -13,6 +13,10 @@ spec:
   dnsNames:
     - {{ .Values.baseDomain | quote }}
     - "*.{{ .Values.baseDomain }}"
+    # The wildcard above covers each region's apex. Its services need another level.
+    {{- range $region := .Values.regions }}
+    - "*.{{ $region }}.{{ $.Values.baseDomain }}"
+    {{- end }}
   privateKey:
     algorithm: ECDSA
     size: 384

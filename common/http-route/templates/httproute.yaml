@@ -15,8 +15,14 @@ spec:
       namespace: kgateway
       sectionName: https
   hostnames:
-    {{- range required "http-route.hosts is required" .Values.hosts }}
-    - {{ if ne . "@" }}{{ . }}.{{ end }}{{ required "http-route.baseDomain is required" $.Values.baseDomain }}
+    {{- $domain := required "http-route.baseDomain is required" .Values.baseDomain }}
+    {{- range $host := required "http-route.hosts is required" .Values.hosts }}
+    - {{ if ne $host "@" }}{{ $host }}.{{ end }}{{ $domain }}
+    {{- if not $.Values.cloudflareOnly }}
+    {{- range $region := $.Values.regions }}
+    - {{ if ne $host "@" }}{{ $host }}.{{ end }}{{ $region }}.{{ $domain }}
+    {{- end }}
+    {{- end }}
     {{- end }}
   rules:
     - backendRefs:

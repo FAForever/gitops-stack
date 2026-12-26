@@ -24,6 +24,9 @@ spec:
       sectionName: https
   hostnames:
     - user.{{ .Values.baseDomain }}
+    {{- range $region := .Values.regions }}
+    - user.{{ $region }}.{{ $.Values.baseDomain }}
+    {{- end }}
   rules:
     {{- if .Values.cors.enabled }}
     # Test clients use arbitrary localhost ports. Only echo origins that

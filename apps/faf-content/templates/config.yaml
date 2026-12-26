@@ -18,6 +18,11 @@ data:
       if ($host = replay.{{ .Values.baseDomain }}) {
         rewrite ^/([0-9]+)(.*)$ https://api.{{ .Values.baseDomain }}/game/$1/replay$2 redirect;
       }
+      {{- range $region := .Values.regions }}
+      if ($host = replay.{{ $region }}.{{ $.Values.baseDomain }}) {
+        rewrite ^/([0-9]+)(.*)$ https://api.{{ $region }}.{{ $.Values.baseDomain }}/game/$1/replay$2 redirect;
+      }
+      {{- end }}
       {{- end }}
 
       # K8s healthcheck

@@ -14,6 +14,9 @@ spec:
       sectionName: https
   hostnames:
     - api.{{ .Values.baseDomain }}
+    {{- range $region := .Values.regions }}
+    - api.{{ $region }}.{{ $.Values.baseDomain }}
+    {{- end }}
   rules:
     - matches:
         - path:

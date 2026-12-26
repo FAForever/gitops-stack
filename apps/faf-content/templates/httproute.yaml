@@ -15,6 +15,10 @@ spec:
   hostnames:
     - content.{{ .Values.baseDomain }}
     - replay.{{ .Values.baseDomain }}
+    {{- range $region := .Values.regions }}
+    - content.{{ $region }}.{{ $.Values.baseDomain }}
+    - replay.{{ $region }}.{{ $.Values.baseDomain }}
+    {{- end }}
   rules:
     - backendRefs:
         - name: faf-content
