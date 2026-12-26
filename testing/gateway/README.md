@@ -48,14 +48,31 @@ curl --haproxy-protocol --noproxy '*' \
 ```
 
 Expect a valid certificate and the proxy's private IP in CF-Connecting-IP,
-X-Real-IP and X-Forwarded-For. A connection without PROXY must fail. Before
-routing players, restrict the FAF VM's dedicated public listener to the relay's
-actual egress address and verify player IPs from two networks. Do not send
-PROXY to the regular Cloudflare endpoint.
+X-Real-IP and X-Forwarded-For. A connection without PROXY must fail.
+
+## FAF proxy VM
+
+The NixOS test VM defines both TCP paths in `/etc/nixos/main.nix`.
+
+| Port | Incoming traffic | Private destination |
+| --- | --- | --- |
+| 443 | Cloudflare, ordinary TLS | Traefik on `10.0.1.2:8443` |
+| 9443 | Russian relay, PROXY followed by TLS | kgateway on `10.0.1.2:19443` |
+
+Both backends send PROXY v2. Keep the port 9443 source restriction in both
+Hetzner and HAProxy. HAProxy must check the connection source **before**
+`expect-proxy layer4` replaces it with the player address. The relay can
+assert any address, so trusting it for whoami is a separate decision from
+trusting it for login or moderation.
+
+The normal Cloudflare path sees the relay as the visitor. Before routing
+players to the new listener, verify the IP headers from two networks.
+Do not send PROXY to the regular Cloudflare endpoint.
 
 ## Rollback
 
-Keep the existing Traefik and Cloudflare path. To stop the pilot, disable the
+Keep the existing Traefik and Cloudflare path. To stop the pilot, close the
+9443 rule and remove the relay frontend and backend on the test VM. Disable the
 relay Application's automatic sync, remove the HTTPRoute and Gateway, and
 verify the host port closes. Keep the shared Gateway API CRDs, the existing
 Traefik application, and any issuers or controllers used by other workloads.

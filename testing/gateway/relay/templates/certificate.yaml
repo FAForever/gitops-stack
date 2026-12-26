@@ -11,6 +11,8 @@ spec:
     privateKeySecretRef:
       name: cloudflare-dns-account
     solvers:
+      # Limit DNS-01 to the test zone. cert-manager looks up ClusterIssuer
+      # credentials in cert-manager, where the Infisical operator syncs them.
       - selector:
           dnsZones:
             - {{ .Values.baseDomain }}
@@ -24,6 +26,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: wildcard-faforever-xyz
+  # Store the TLS key next to its Gateway. Neither HAProxy needs a copy.
   namespace: kgateway
 spec:
   secretName: wildcard-faforever-xyz

@@ -14,6 +14,9 @@ spec:
     - filters:
         - type: RequestHeaderModifier
           requestHeaderModifier:
+            # The direct relay bypasses Cloudflare. FAF services still read
+            # CF-Connecting-IP, so set it and X-Real-IP from the player address.
+            # DOWNSTREAM_DIRECT_REMOTE_ADDRESS would identify the proxy VM.
             set:
               - name: CF-Connecting-IP
                 value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
