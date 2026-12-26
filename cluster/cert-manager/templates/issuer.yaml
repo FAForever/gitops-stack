@@ -9,7 +9,7 @@ spec:
     privateKeySecretRef:
       name: cloudflare-dns-account
     solvers:
-      # Limit DNS-01 to the test zone. cert-manager looks up ClusterIssuer
+      # Limit DNS-01 to this environment's zone. cert-manager looks up ClusterIssuer
       # credentials in cert-manager, where the Infisical operator syncs them.
       - selector:
           dnsZones:

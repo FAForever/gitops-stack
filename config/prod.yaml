@@ -4,6 +4,13 @@ infisical-secret:
   enabled: true
   projectSlug: "k3s-cluster-zj-th"
   envSlug: "prod"
-baseDomain: "faforever.com"
+baseDomain: &baseDomain "faforever.com"
+# The main domain is implicit. Each additional region gets a public Hydra and wildcard.
+regions: &regions [ru]
 zfs:
   nodeId: "fafprod3"
+fafGatewayEnabled: &fafGatewayEnabled true
+http-route:
+  enabled: *fafGatewayEnabled
+  baseDomain: *baseDomain
+  regions: *regions

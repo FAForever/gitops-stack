@@ -8,11 +8,6 @@ spec:
   selector:
     app: faf-replay-server
   ports:
-    {{- if .Values.legacyTcpPort }}
-    - name: replay-stream
-      port: {{ .Values.legacyTcpPort }}
-      targetPort: {{ .Values.legacyTcpPort }}
-    {{- end }}
     - name: ws-replay-stream
       port: 15001
       targetPort: 15001

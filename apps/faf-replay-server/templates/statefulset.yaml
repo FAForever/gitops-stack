@@ -30,13 +30,8 @@ spec:
             - secretRef:
                 name: faf-replay-server
           ports:
-            {{- if .Values.legacyTcpPort }}
-            - name: replay-stream
-              containerPort: {{ .Values.legacyTcpPort }}
-            {{- else }}
             - name: replay-ws
               containerPort: 15001
-            {{- end }}
             - name: prometheus
               containerPort: 8011
           volumeMounts:

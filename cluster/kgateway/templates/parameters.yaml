@@ -17,7 +17,7 @@ spec:
       # On this single node two pods cannot claim the same host port.
       strategy:
         type: Recreate
-    # Bind HTTPS to the vSwitch interface on faftest2 only.
+    # Bind HTTPS only to the node's private vSwitch address.
     deploymentOverlay:
       spec:
         template:
