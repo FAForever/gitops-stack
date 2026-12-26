@@ -19,7 +19,10 @@ The main hostnames have no region label. Each entry in `regions` in
 `config/test.yaml` adds a regional apex, player hostnames and a DNS-01
 wildcard. For example, `ru` adds `ru.faforever.xyz` and `api.ru.faforever.xyz`.
 Point the regional apex and wildcard at the relay with DNS-only records.
-Application-generated URLs such as Hydra login redirects still use the main domain.
+Each region runs Hydra in `serve public` mode on port 4444 so login and
+consent stay on the selected domain. Only the main Hydra serves the admin
+API on 4445. They share PostgreSQL, secrets and the main issuer. Allow up
+to 16 additional database connections per regional pod.
 
 Replay uploads and live viewing use `wss://replay-ws.faforever.xyz`.
 The HTTPRoute forwards WebSocket traffic to `faf-replay-server:15001`.

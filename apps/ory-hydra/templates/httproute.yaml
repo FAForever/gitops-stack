@@ -7,13 +7,21 @@ metadata:
   namespace: {{ .Release.Namespace }}
 spec:
   status: 204
----
 {{- end }}
+{{- /* The empty region keeps the original Service and route names for main and Tilt. */}}
+{{- range $region := prepend .Values.regions "" }}
+{{- $service := "ory-hydra" }}
+{{- $domain := $.Values.baseDomain }}
+{{- if $region }}
+{{- $service = printf "ory-hydra-%s" $region }}
+{{- $domain = printf "%s.%s" $region $.Values.baseDomain }}
+{{- end }}
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: faf-relay-ory-hydra
-  namespace: {{ .Release.Namespace }}
+  name: faf-relay-{{ $service }}
+  namespace: {{ $.Release.Namespace }}
 spec:
   parentRefs:
     - name: faf-relay
@@ -23,19 +31,16 @@ spec:
       namespace: kgateway
       sectionName: https
   hostnames:
-    - hydra.{{ .Values.baseDomain }}
-    {{- range $region := .Values.regions }}
-    - hydra.{{ $region }}.{{ $.Values.baseDomain }}
-    {{- end }}
+    - hydra.{{ $domain }}
   rules:
-    {{- if .Values.cors.enabled }}
+    {{- if $.Values.cors.enabled }}
     # Test clients use arbitrary localhost ports. Only echo origins that
     # match the same allowlist as the Traefik middleware.
     - matches:
         - headers:
             - name: Origin
               type: RegularExpression
-              value: {{ join "|" .Values.cors.allowOriginListRegex | quote }}
+              value: {{ join "|" $.Values.cors.allowOriginListRegex | quote }}
           method: OPTIONS
       filters:
         - type: ResponseHeaderModifier
@@ -61,7 +66,7 @@ spec:
         - headers:
             - name: Origin
               type: RegularExpression
-              value: {{ join "|" .Values.cors.allowOriginListRegex | quote }}
+              value: {{ join "|" $.Values.cors.allowOriginListRegex | quote }}
       filters:
         - type: ResponseHeaderModifier
           responseHeaderModifier:
@@ -72,10 +77,11 @@ spec:
               - name: Access-Control-Allow-Origin
                 value: "%REQ(ORIGIN)%"
       backendRefs:
-        - name: ory-hydra
+        - name: {{ $service }}
           port: 4444
     {{- end }}
     - backendRefs:
-        - name: ory-hydra
+        - name: {{ $service }}
           port: 4444
+{{- end }}
 {{- end }}
