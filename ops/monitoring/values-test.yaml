@@ -20,3 +20,8 @@ victoria-metrics-k8s-stack:
 k8s-monitoring:
   cluster:
     name: faforever-xyz
+
+haproxyScrape:
+  enabled: true
+  instance: faf-test-proxy
+  address: "10.0.0.3:8405"

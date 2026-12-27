@@ -52,6 +52,22 @@ Replay uploads and live viewing share the `replay-ws` WebSocket route to
    `ru.faforever.com` and `*.ru.faforever.com` at the production relay.
    Keep the old backend and routes available for rollback while sessions drain.
 
+## HAProxy metrics
+
+The monitoring chart scrapes each proxy every 30 seconds. Keep the native
+Prometheus exporter on the private interface in both the gateway and
+rollback configurations. Allow only the corresponding node to GET
+`/metrics`. Keep `/stats` on loopback.
+
+| Environment | Exporter | Allowed source |
+| --- | --- | --- |
+| Test | `10.0.0.3:8405` | `10.0.1.2/32` |
+| Production | `10.1.0.2:8405` | `10.1.1.2/32` |
+
+After switching, check `up{job="haproxy"}` in VictoriaMetrics and open
+**08 · HAProxy** in the Grafana `faf-next` folder. A value of 1 confirms
+the scrape. Check public traffic separately.
+
 ## Follow-up for local development
 
 Developers run browser clients on arbitrary `localhost` or `127.0.0.1` ports
