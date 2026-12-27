@@ -32,39 +32,44 @@ to 16 additional database connections per regional pod.
 Replay uploads and live viewing share the `replay-ws` WebSocket route to
 `faf-replay-server:15001` in every environment.
 
-## Production cutover
+Cert-manager uses `CLOUDFLARE_API_TOKEN` from the environment’s
+`/cert-manager` folder in Infisical for DNS-01. Allow TCP 9443 from the
+relay only. HAProxy checks the peer before accepting its PROXY header.
 
-1. Provide `CLOUDFLARE_API_TOKEN` for the `faforever.com` zone in Infisical
-   under `prod` at `/cert-manager`. Check that the `cloudflare-dns` issuer
-   and `kgateway/wildcard-faforever-com` certificate are Ready.
-2. Verify private connectivity from the production proxy to both host ports.
-   Check Hetzner's Cloudflare rules for public TCP 443 and restrict TCP 9443
-   to the relay. HAProxy checks the relay peer before accepting its PROXY
-   header and sends PROXY v2 to both Gateways.
-3. Stage the new routes alongside the existing Traefik routes before
-   switching HAProxy. The production ApplicationSet prunes removed app
-   routes automatically. Coordinate Argo CD separately as its backend
-   changes from HTTPS on 443 to HTTP on 80. Use `--grpc-web` for the CLI.
-4. Check that both Gateways are Programmed and the HTTPRoute parents report
-   Accepted and ResolvedRefs. Verify client IPs with whoami, sign-in, lobby
-   and replay WebSockets. Check that admin hosts are unavailable on the relay.
-5. Switch the Cloudflare backend from 8443 to 18443 and point DNS-only
-   `ru.faforever.com` and `*.ru.faforever.com` at the production relay.
-   Keep the old backend and routes available for rollback while sessions drain.
+## Retiring the old ingress controller
+
+The ApplicationSets preserve resources when a chart directory disappears.
+Removing the Traefik chart left its Kubernetes objects behind. Merging this
+change does not run the [one-time cleanup](../../scripts/retire-traefik.py).
+
+Verify HAProxy uses ports 18443 and 19443, connections to 8443 have drained
+and K3s still starts with `--disable traefik`. Run the server dry run with
+`kubectl` pointed at the corresponding cluster.
+
+```sh
+python3 scripts/retire-traefik.py faftest2
+python3 scripts/retire-traefik.py fafprod3
+```
+
+Review each plan before repeating the command with `--apply`, test first.
+Deleting the old namespace also removes its disabled Deployment, ReplicaSets
+and Cloudflare origin secret. The script leaves `kube-system/cloudflare-faf-com`
+and the cert-manager wildcard in `kgateway` alone. It refuses to delete CRDs
+with unexpected instances. After cleanup, check both listeners, sign-in,
+lobby and replay WebSockets. The Argo CD CLI uses `--grpc-web`.
 
 ## HAProxy metrics
 
 The monitoring chart scrapes each proxy every 30 seconds. Keep the native
-Prometheus exporter on the private interface in both the gateway and
-rollback configurations. Allow only the corresponding node to GET
-`/metrics`. Keep `/stats` on loopback.
+Prometheus exporter on the private interface. Allow only the corresponding
+node to GET `/metrics`. Keep `/stats` on loopback.
 
 | Environment | Exporter | Allowed source |
 | --- | --- | --- |
 | Test | `10.0.0.3:8405` | `10.0.1.2/32` |
 | Production | `10.1.0.2:8405` | `10.1.1.2/32` |
 
-After switching, check `up{job="haproxy"}` in VictoriaMetrics and open
+Check `up{job="haproxy"}` in VictoriaMetrics and open
 **08 · HAProxy** in the Grafana `faf-next` folder. A value of 1 confirms
 the scrape. Check public traffic separately.
 
