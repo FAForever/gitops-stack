@@ -13,4 +13,3 @@ data:
   RABBITMQ_USER: "faf-game-service"
   RABBITMQ_HOST: "rabbitmq"
   RABBITMQ_PORT: "5672"
-  GAME_SNAPSHOT_MAX_AGE_MS: "7200000"
