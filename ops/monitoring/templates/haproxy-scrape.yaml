@@ -1,0 +1,15 @@
+{{- if .Values.haproxyScrape.enabled }}
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  name: haproxy
+spec:
+  jobName: haproxy
+  targetEndpoints:
+    - targets: [{{ required "haproxyScrape.address is required" .Values.haproxyScrape.address | quote }}]
+      labels:
+        instance: {{ required "haproxyScrape.instance is required" .Values.haproxyScrape.instance | quote }}
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 5s
+{{- end }}

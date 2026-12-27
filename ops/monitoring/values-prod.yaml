@@ -26,3 +26,8 @@ eturnalScrape:
   targets:
     - name: faf-turn-linode
       address: "139.162.142.250:8081"
+
+haproxyScrape:
+  enabled: true
+  instance: faf-prod-proxy
+  address: "10.1.0.2:8405"

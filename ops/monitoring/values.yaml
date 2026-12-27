@@ -201,6 +201,10 @@ eturnalScrape:
   enabled: false
   targets: []
 
+# The HAProxy VM exposes its native exporter only on the private network.
+haproxyScrape:
+  enabled: false
+
 http-route:
   hosts:
     - grafana
