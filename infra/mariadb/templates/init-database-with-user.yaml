@@ -14,7 +14,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: mariadb-sync-db-user-{{ $wave }}
+  name: mariadb-sync-db-user-{{ .configMapRef }}-{{ $wave }}
   labels:
     app: mariadb-sync-db-user
     argocd.argoproj.io/instance: mariadb
