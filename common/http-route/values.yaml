@@ -9,3 +9,6 @@ hosts: []
 service: ""
 port: null
 cloudflareOnly: false
+
+# Limit for the whole response, e.g. "1h". Envoy uses 15s when this is empty.
+requestTimeout: ""
