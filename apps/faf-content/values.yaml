@@ -4,3 +4,6 @@ http-route:
     - replay
   service: faf-content
   port: 80
+  # Covers the whole download. SCCA_FMV.nx2 is 830 MB and exceeds
+  # Cloudflare's cache limit, so slow players stream it from here.
+  requestTimeout: "1h"

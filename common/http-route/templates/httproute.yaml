@@ -28,4 +28,8 @@ spec:
     - backendRefs:
         - name: {{ required "http-route.service is required" .Values.service }}
           port: {{ required "http-route.port is required" .Values.port }}
+      {{- with .Values.requestTimeout }}
+      timeouts:
+        request: {{ . | quote }}
+      {{- end }}
 {{- end }}
