@@ -55,6 +55,12 @@ databasesAndUsers:
     usernameKey: DATABASE_USER
     passwordKey: DATABASE_PASSWORD
 
+  - configMapRef: faf-matchmaker-service
+    secretRef: faf-matchmaker-service
+    databaseKey: LOBBY_DATABASE_NAME
+    usernameKey: DATABASE_USER
+    passwordKey: DATABASE_PASSWORD
+
   # League service database
   - configMapRef: faf-api
     secretRef: faf-api

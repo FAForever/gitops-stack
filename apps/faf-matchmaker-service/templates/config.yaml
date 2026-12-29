@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: faf-matchmaker-service
+  labels:
+    app: faf-matchmaker-service
+data:
+  LOBBY_DATABASE_NAME: "faf_lobby"
+  DATABASE_USER: "faf-matchmaker-service"
+  LOBBY_DATABASE_HOST: "mariadb"
+  SNAPSHOT_DATABASE_NAME: "faf-matchmaker-snapshots"
+  SNAPSHOT_DATABASE_HOST: "postgres"
+  RABBITMQ_USER: "faf-matchmaker-service"
+  RABBITMQ_HOST: "rabbitmq"
+  RABBITMQ_PORT: "5672"

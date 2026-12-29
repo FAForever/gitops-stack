@@ -17,7 +17,7 @@ base_domain = cfg.get("base-domain", "faforever.localhost")
 requested_run = cfg.get("run", [])
 
 run_groups = {
-    "client": ["faf-message-broker", "faf-lobby-server", "ergochat", "faf-api", "faf-game-service", "faf-rating-service", "faf-league-service", "faf-player-service", "faf-replay-server", "faf-icebreaker", "faf-user-service"]
+    "client": ["faf-message-broker", "faf-lobby-server", "ergochat", "faf-api", "faf-game-service", "faf-rating-service", "faf-league-service", "faf-player-service", "faf-replay-server", "faf-icebreaker", "faf-user-service", "faf-matchmaker-service"]
 }
 
 run_resources = []
@@ -471,6 +471,11 @@ game_service_deps = ["faf-db-migrations"]
 game_service_labels = ["lobby"]
 game_service_patch = {"QUARKUS_LOG_CONSOLE_JSON_ENABLED": "false", "QUARKUS_LOG_CATEGORY__COM_FAFOREVER__LEVEL":"DEBUG"}
 proxy_local_service_if_set(service_name="faf-game-service", service_chart="apps/faf-game-service", service_namespace="faf-apps", service_deps=game_service_deps, service_labels=game_service_labels, config_patch=game_service_patch)
+
+matchmaker_service_deps = ["faf-db-migrations"]
+matchmaker_service_labels = ["lobby"]
+matchmaker_service_patch = {"QUARKUS_LOG_CONSOLE_JSON_ENABLED": "false", "QUARKUS_LOG_CATEGORY__COM_FAFOREVER__LEVEL":"DEBUG"}
+proxy_local_service_if_set(service_name="faf-matchmaker-service", service_chart="apps/faf-matchmaker-service", service_namespace="faf-apps", service_deps=matchmaker_service_deps, service_labels=matchmaker_service_labels, config_patch=matchmaker_service_patch)
 
 rating_service_deps = ["faf-db-migrations"]
 rating_service_labels = ["lobby"]
