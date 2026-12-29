@@ -1,0 +1,40 @@
+{{- if and .Values.enabled (eq .Values.environment "test") }}
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: access-logs
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: faf-cloudflare
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: faf-relay
+  default:
+    httpSettings:
+      accessLog:
+        - fileSink:
+            path: /dev/stdout
+            # PATH(NQ) keeps the original path without query parameters.
+            # Loki already records the gateway pod.
+            jsonFormat:
+              event: faf_envoy_access
+              start_time: "%START_TIME%"
+              request_id: "%REQ(X-REQUEST-ID)%"
+              method: "%REQ(X-ENVOY-ORIGINAL-METHOD?:METHOD)%"
+              authority: "%REQ(:AUTHORITY)%"
+              path: "%PATH(NQ)%"
+              protocol: "%PROTOCOL%"
+              user_agent: "%REQ(USER-AGENT):128%"
+              route: "%ROUTE_NAME%"
+              backend: "%UPSTREAM_CLUSTER_RAW%"
+              status: "%RESPONSE_CODE%"
+              flags: "%RESPONSE_FLAGS%"
+              details: "%RESPONSE_CODE_DETAILS%"
+              duration_ms: "%DURATION%"
+              ttfb_ms: "%RESPONSE_DURATION%"
+              bytes_received: "%BYTES_RECEIVED%"
+              bytes_sent: "%BYTES_SENT%"
+{{- end }}
