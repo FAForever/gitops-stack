@@ -14,7 +14,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: postgres-sync-db-user-{{ $wave }}
+  name: postgres-sync-db-user-{{ .configMapRef }}-{{ $wave }}
   labels:
     app: postgres-sync-db-user
     argocd.argoproj.io/instance: postgres

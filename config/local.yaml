@@ -1,7 +1,14 @@
 hostName: "localhost"
 environment: "local"
-baseDomain: "faforever.localhost"
+baseDomain: &baseDomain "faforever.localhost"
 infisical-secret:
   enabled: false
 zfs:
   nodeId: ""
+# The main domain is always available. List only additional relay regions.
+regions: &regions []
+fafGatewayEnabled: &fafGatewayEnabled true
+http-route:
+  enabled: *fafGatewayEnabled
+  baseDomain: *baseDomain
+  regions: *regions

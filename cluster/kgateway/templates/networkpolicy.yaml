@@ -23,5 +23,17 @@ spec:
       ports:
         - protocol: TCP
           port: {{ $gateway.port }}
+    # Keep both selectors in one peer so only vmagent in faf-ops can
+    # scrape Envoy. It must not be able to send PROXY headers on HTTPS.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: faf-ops
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vmagent
+      ports:
+        - protocol: TCP
+          port: 9091
 {{- end }}
 {{- end }}

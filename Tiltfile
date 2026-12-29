@@ -90,7 +90,7 @@ def cronjob_to_job(yaml):
     return encode_yaml_stream(objects)
 
 def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""):
-    cache_dir = ".helm-cache/gateway-v2"
+    cache_dir = ".helm-cache"
     
     chart_name = chart.split("/")[-1]
     chart_resource = chart.replace("/", "-") + "-" + specifier
@@ -101,12 +101,9 @@ def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""
     command = ["./tilt/scripts/helm-with-cache.sh", chart_cache_path, chart_name, chart, "--include-crds", "--skip-tests"]
     if namespace:
         command.extend(["--namespace", namespace])
-    # Render the same HTTPRoutes as test, including custom --base-domain values.
-    if chart.startswith("apps/") or chart.startswith("ops/"):
-        command.extend(["--set", "fafGatewayEnabled=true", "--set", "http-route.enabled=true", "--set", "http-route.baseDomain=" + base_domain])
     command.extend(value_flags)
     command.extend(set_flags)
-    command.extend(["--set", "baseDomain=" + base_domain])
+    command.extend(["--set", "baseDomain=" + base_domain, "--set", "http-route.baseDomain=" + base_domain])
 
     if is_ci:
         agnostic_local(command)
@@ -122,9 +119,7 @@ def helm_with_build_cache(chart, namespace="", values=[], set=[], specifier = ""
         if run_resources:
             run_resources.append(chart_resource_helm_name)
 
-        # A previous Tilt run may have cached a different base domain.
-        cached_args = str(read_file(os.path.join(chart_cache_path, "args"), default=""))
-        if not os.path.exists(cached_yaml) or cached_args != " ".join(command[2:]):
+        if not os.path.exists(cached_yaml):
             agnostic_local(command)
 
         objects = read_yaml_stream(cached_yaml)

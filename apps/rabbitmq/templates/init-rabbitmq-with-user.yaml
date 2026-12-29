@@ -14,7 +14,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: rabbitmq-sync-user-{{ $wave }}
+  name: rabbitmq-sync-user-{{ .configMapRef }}-{{ $wave }}
   labels:
     app: rabbitmq-sync-user
     argocd.argoproj.io/instance: rabbitmq
