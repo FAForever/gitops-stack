@@ -9,6 +9,9 @@ data:
   REAL_IP_HEADER: "CF-Connecting-IP"
   HYDRA_URL: "https://hydra.{{.Values.baseDomain}}"
   SELF_URL: "https://ice.{{.Values.baseDomain}}"
+  FAF_DOMAIN: "{{.Values.baseDomain}}"
+  # TURN servers of these regions are only handed out on the regional domains
+  FAF_REGIONS: {{ join "," .Values.regions | quote }}
   DB_USERNAME: "faf-icebreaker"
   DB_NAME: "faf-icebreaker"
   DB_URL: "jdbc:mariadb://mariadb:3306/faf-icebreaker?ssl=false"
