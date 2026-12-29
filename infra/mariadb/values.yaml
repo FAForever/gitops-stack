@@ -1,6 +1,6 @@
 image:
   repository: "mariadb"
-  tag: "12.2"
+  tag: "13.1"
 
 infisical-secret:
   name: mariadb
