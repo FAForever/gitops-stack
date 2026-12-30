@@ -5,6 +5,9 @@ metadata:
   labels:
     app: faf-user-service
 data:
+  {{- if .Values.regionalLoginEnabled }}
+  FAF_REGIONS: {{ join "," .Values.regions | quote }}
+  {{- end }}
   # Only for testing environments
   SELF_URL: "https://user.{{.Values.baseDomain}}"
   FAF_DOMAIN: "{{.Values.baseDomain}}"

@@ -130,6 +130,12 @@ clients:
       - "offline"
       - "public_profile"
       - "write_account_data"
+    regionalLogin: true
+    loginAliases:
+      - "https://clans.$BASE_DOMAIN/callback"
+      - "https://clans.$BASE_DOMAIN/auth"
+      - "https://$BASE_DOMAIN/callback"
+      - "https://$BASE_DOMAIN/auth"
     redirectUris:
       - "https://www.$BASE_DOMAIN/callback"
       - "https://www.$BASE_DOMAIN/auth"
@@ -189,6 +195,8 @@ clients:
     scopes:
       - "openid"
       - "public_profile"
+      - "vote"
+    regionalLogin: true
     redirectUris:
       - "https://voting.$BASE_DOMAIN/auth"
     tosUri: "https://$BASE_DOMAIN/tos"
@@ -210,6 +218,7 @@ clients:
       - "email"
       - "public_profile"
       - "lobby"
+    regionalLogin: true
     redirectUris:
       - "https://forum.$BASE_DOMAIN/auth/faf-nodebb/callback"
     tosUri: "https://$BASE_DOMAIN/tos"
