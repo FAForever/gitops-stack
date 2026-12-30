@@ -67,7 +67,7 @@ spec:
           args:
             - -c
             - |
-              npm install nodebb-plugin-sso-oauth-faforever && \
+              npm install nodebb-plugin-sso-oauth-faforever nodebb-plugin-sso-oauth2-multiple@2 && \
               exec tini -- entrypoint.sh
       restartPolicy: Always
       volumes:
