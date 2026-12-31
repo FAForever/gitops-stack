@@ -22,7 +22,7 @@ spec:
         prometheus.io/path: '/q/metrics'
     spec:
       containers:
-        - image: faforever/faf-game-service:1.0.6
+        - image: faforever/faf-game-service:1.0.7
           imagePullPolicy: Always
           name: faf-game-service
           envFrom:
