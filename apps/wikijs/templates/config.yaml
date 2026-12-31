@@ -5,8 +5,8 @@ metadata:
   labels:
     app: wikijs
 data:
-  DB_TYPE: "postgres"
   DB_HOST: "postgres.faf-infra.svc"
   DB_PORT: "5432"
   DB_USER: "wikijs"
-  DB_NAME: "wikijs"
+  DB_NAME: "wikijs3"
+  FAF_ISSUER: "https://hydra.{{ .Values.baseDomain }}"

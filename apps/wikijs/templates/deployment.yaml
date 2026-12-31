@@ -12,6 +12,8 @@ metadata:
     keel.sh/pollSchedule: "@hourly"
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   revisionHistoryLimit: 10
   selector:
     matchLabels:
@@ -23,10 +25,22 @@ spec:
     spec:
       # Let the pod's pause process reap orphaned Git helpers after each wiki sync.
       shareProcessNamespace: true
+      automountServiceAccountToken: false
+      enableServiceLinks: false
       containers:
-        - image: requarks/wiki:2
+        - image: ghcr.io/requarks/wiki:3.14
           imagePullPolicy: Always
           name: wikijs
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: FAF_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ory-hydra
+                  key: WIKIJS_SECRET
           envFrom:
             - configMapRef:
                 name: wikijs
@@ -36,20 +50,37 @@ spec:
             - containerPort: 3000
           volumeMounts:
             - name: sso-config
-              mountPath: /wiki/server/modules/authentication/faf-hydra
+              mountPath: /wiki/backend/modules/authentication/faf-hydra/authentication.ts
+              subPath: authentication.ts
+            - name: sso-config
+              mountPath: /wiki/backend/modules/authentication/faf-hydra/definition.yml
+              subPath: definition.yml
           startupProbe:
             httpGet:
               port: 3000
-              path: /healthz
+              path: /_ready
             failureThreshold: 10
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              port: 3000
+              path: /_ready
+            timeoutSeconds: 4
             periodSeconds: 5
           livenessProbe:
             httpGet:
               port: 3000
-              path: /healthz
+              path: /_live
+            timeoutSeconds: 4
             failureThreshold: 3
             periodSeconds: 10
-      restartPolicy: Always
+          resources:
+            requests:
+              cpu: 200m
+              memory: 384Mi
+            limits:
+              cpu: "3"
+              memory: 4Gi
       volumes:
         - name: sso-config
           configMap:
