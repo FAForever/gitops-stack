@@ -3,3 +3,5 @@ infisical-secret:
 cors:
   enabled: false
   allowOriginListRegex: []
+
+wiki3DeletionEnabled: false

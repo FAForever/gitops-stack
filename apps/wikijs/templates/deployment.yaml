@@ -11,7 +11,7 @@ metadata:
     keel.sh/matchTag: "true"
     keel.sh/pollSchedule: "@hourly"
 spec:
-  replicas: 1
+  replicas: {{ ternary 0 1 .Values.wiki3.enabled }}
   revisionHistoryLimit: 10
   selector:
     matchLabels:

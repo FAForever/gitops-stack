@@ -1,0 +1,3 @@
+# Enable only after the standalone PostgreSQL migration and SSO setup.
+wiki3:
+  enabled: true

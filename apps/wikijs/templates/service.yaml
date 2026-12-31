@@ -6,7 +6,7 @@ metadata:
     app: wikijs
 spec:
   selector:
-    app: wikijs
+    app: {{ ternary "wikijs3" "wikijs" .Values.wiki3.enabled }}
   ports:
     - port: 3000
       targetPort: 3000

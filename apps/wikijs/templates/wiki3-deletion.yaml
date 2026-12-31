@@ -1,0 +1,87 @@
+{{- if and .Values.wiki3.enabled .Values.wiki3.deletionEnabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wikijs3-deletion
+data:
+  deletion.cjs: |
+{{ .Files.Get "files/deletion.cjs" | indent 4 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wikijs3-deletion
+spec:
+  podSelector:
+    matchLabels: {app: wikijs3-deletion}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: faf-user-service}
+      ports: [{port: 3101, protocol: TCP}]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: faf-infra}
+          podSelector:
+            matchLabels: {app: postgres}
+      ports: [{port: 5432, protocol: TCP}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wikijs3-deletion
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: wikijs3-deletion}
+  template:
+    metadata:
+      labels: {app: wikijs3-deletion}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: handler
+          configMap: {name: wikijs3-deletion}
+        - name: credentials
+          secret: {secretName: wikijs3-deletion}
+      containers:
+        - name: deletion
+          image: ghcr.io/requarks/wiki:3.14.0@sha256:8eb431a4af58e9eded7713e420f170d929b396eec16dd6a8f5d724f1f83d0567
+          command: [node, /handler/deletion.cjs]
+          env:
+            - {name: DB_HOST, value: postgres.faf-infra.svc}
+            - {name: LISTEN_HOST, value: "0.0.0.0"}
+          volumeMounts:
+            - {name: handler, mountPath: /handler, readOnly: true}
+            - {name: credentials, mountPath: /etc/faf-deletion, readOnly: true}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            tcpSocket: {port: 3101}
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wikijs3-deletion
+spec:
+  selector: {app: wikijs3-deletion}
+  ports: [{port: 3101, targetPort: 3101}]
+{{- end }}

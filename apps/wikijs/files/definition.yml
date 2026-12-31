@@ -1,0 +1,10 @@
+key: faf-hydra
+title: FAF
+description: FAF Hydra via OpenID Connect
+author: FAF
+icon: /_assets/icons/ultraviolet-openid.svg
+color: blue-grey-8
+isAvailable: true
+useForm: false
+usernameType: email
+props: {}
