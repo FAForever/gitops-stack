@@ -32,4 +32,3 @@ data:
   RABBITMQ_HOST: "rabbitmq"
   NODEBB_READ_API_URL: https://forum.{{.Values.baseDomain}}/api
   NODEBB_WRITE_API_URL: https://forum.{{.Values.baseDomain}}/api/v3
-  WIKIJS_GRAPHQL_URL: https://wiki.{{.Values.baseDomain}}/graphql
