@@ -6,6 +6,10 @@ metadata:
     app: wikijs
   annotations:
     reloader.stakater.com/auto: "true"
+    keel.sh/trigger: poll
+    keel.sh/policy: force
+    keel.sh/matchTag: "true"
+    keel.sh/pollSchedule: "@hourly"
 spec:
   replicas: 1
   strategy:
@@ -24,7 +28,8 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
       containers:
-        - image: ghcr.io/requarks/wiki:3.14.0@sha256:8eb431a4af58e9eded7713e420f170d929b396eec16dd6a8f5d724f1f83d0567
+        - image: ghcr.io/requarks/wiki:3.14
+          imagePullPolicy: Always
           name: wikijs
           securityContext:
             allowPrivilegeEscalation: false
