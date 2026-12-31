@@ -32,9 +32,4 @@ data:
   RABBITMQ_HOST: "rabbitmq"
   NODEBB_READ_API_URL: https://forum.{{.Values.baseDomain}}/api
   NODEBB_WRITE_API_URL: https://forum.{{.Values.baseDomain}}/api/v3
-  {{- if .Values.wiki3DeletionEnabled }}
-  WIKIJS_USE_V3: "true"
-  WIKIJS_GRAPHQL_URL: http://wikijs3-deletion:3101
-  {{- else }}
   WIKIJS_GRAPHQL_URL: https://wiki.{{.Values.baseDomain}}/graphql
-  {{- end }}

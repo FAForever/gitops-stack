@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import Oidc from '../oidc/authentication.ts'
 import { sql } from 'drizzle-orm'
 import { users } from '../../../db/schema.ts'
@@ -6,11 +5,11 @@ import { users } from '../../../db/schema.ts'
 // The original Wiki.js strategy used username-based aliases. Only the original
 // Hydra subject may claim an imported alias, even after a username change.
 export default class FafAuthentication extends Oidc {
-  constructor(id: string, config: Record<string, unknown>) {
+  constructor(id: string) {
     super(id, {
-      clientId: 'b396511c-0303-4d43-8308-57fdb06eeec0',
-      clientSecret: readFileSync('/etc/faf/oidc','utf8').trim(),
-      issuer: 'https://hydra.faforever.com',
+      clientId: 'b44e0022-f6a7-41ec-b6c1-3932b00c88aa',
+      clientSecret: process.env.FAF_CLIENT_SECRET,
+      issuer: process.env.FAF_ISSUER,
       scopes: 'openid public_profile',
       useDiscovery: true,
       allowInsecureHttp: false,

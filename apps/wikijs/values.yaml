@@ -6,7 +6,3 @@ http-route:
     - wiki
   service: wikijs
   port: 3000
-
-wiki3:
-  enabled: false
-  deletionEnabled: false
