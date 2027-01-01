@@ -28,7 +28,7 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
       containers:
-        - image: ghcr.io/requarks/wiki:3.14
+        - image: ghcr.io/requarks/wiki:3
           imagePullPolicy: Always
           name: wikijs
           securityContext:
