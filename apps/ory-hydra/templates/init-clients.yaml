@@ -13,7 +13,17 @@
 {{- $_ := set $client "skip_consent" true }}
 {{- end }}
 {{- if .redirectUris }}
-{{- $_ := set $client "redirect_uris" .redirectUris }}
+{{- $uris := .redirectUris }}
+{{- if and $.Values.regionalLoginEnabled .regionalLogin }}
+{{- $main := concat .redirectUris (default (list) .loginAliases) }}
+{{- $uris = $main }}
+{{- range $region := $.Values.regions }}
+{{- range $uri := $main }}
+{{- $uris = append $uris (replace "$BASE_DOMAIN" (printf "%s.$BASE_DOMAIN" $region) $uri) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $_ := set $client "redirect_uris" $uris }}
 {{- end }}
 {{- if .logoUri }}
 {{- $_ := set $client "logo_uri" .logoUri }}

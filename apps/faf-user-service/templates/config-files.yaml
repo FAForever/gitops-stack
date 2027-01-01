@@ -1,3 +1,8 @@
+{{- /* Leave the domain for the user service to fill in on each registration. */ -}}
+{{- $registration := . -}}
+{{- if .Values.regionalLoginEnabled -}}
+{{- $registration = dict "Template" .Template "Values" (dict "baseDomain" "{{domain}}") -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -6,7 +11,7 @@ metadata:
     app: faf-user-mail-templates
 data:
   "account-activation.html": |-
-{{ tpl (.Files.Get "mail/account-activation.html") . | indent 4 }}
+{{ tpl (.Files.Get "mail/account-activation.html") $registration | indent 4 }}
   "account-deletion-confirmation.html": |-
 {{ tpl (.Files.Get "mail/account-deletion-confirmation.html") . | indent 4 }}
   "account-deletion-notification.html": |-
@@ -14,9 +19,9 @@ data:
   "password-reset.html": |-
 {{ tpl (.Files.Get "mail/password-reset.html") . | indent 4 }}
   "welcome-to-faf.html": |-
-{{ tpl (.Files.Get "mail/welcome-to-faf.html") . | indent 4 }}
+{{ tpl (.Files.Get "mail/welcome-to-faf.html") $registration | indent 4 }}
   "email-taken.html": |-
-{{ tpl (.Files.Get "mail/email-taken.html") . | indent 4 }}
+{{ tpl (.Files.Get "mail/email-taken.html") $registration | indent 4 }}
   "email-change-confirmation.html": |-
 {{ tpl (.Files.Get "mail/email-change-confirmation.html") . | indent 4 }}
   "email-change-notification.html": |-

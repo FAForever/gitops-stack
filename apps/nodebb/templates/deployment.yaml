@@ -60,6 +60,12 @@ spec:
               name: nodebb
               subPath: uploads
           env:
+            {{- if .Values.regionalLoginEnabled }}
+            - name: FAF_DOMAIN
+              value: {{ .Values.baseDomain | quote }}
+            - name: FAF_REGIONS
+              value: {{ join "," .Values.regions | quote }}
+            {{- end }}
             - name: FORCE_BUILD_BEFORE_START
               value: "true"
           command:

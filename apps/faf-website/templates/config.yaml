@@ -5,6 +5,9 @@ metadata:
   labels:
     app: faf-website
 data:
+  {{- if .Values.regionalLoginEnabled }}
+  FAF_REGIONS: {{ join "," .Values.regions | quote }}
+  {{- end }}
   NODE_ENV: "production"
   HOST: "https://www.{{.Values.baseDomain}}"
   API_URL: "https://api.{{.Values.baseDomain}}"

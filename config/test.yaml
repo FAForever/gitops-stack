@@ -7,6 +7,8 @@ infisical-secret:
 baseDomain: &baseDomain "faforever.xyz"
 # The main domain is always available. List only additional relay regions.
 regions: &regions [ru]
+# Enable after the regional login clients and mail renderer are available.
+regionalLoginEnabled: true
 zfs:
   nodeId: "faftest2"
 fafGatewayEnabled: &fafGatewayEnabled true

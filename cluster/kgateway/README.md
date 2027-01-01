@@ -91,3 +91,29 @@ When upgrading, replace the bundle in place and verify its release checksum.
 Deleting a CRD would also delete its Gateways or routes.
 
 Gateway API v1.7.1 SHA-256 is `cf9ea2a1d53aec68bacc6cc47985cdd8143b6fb217ef6e6944693555acb67f54`.
+
+## Regional browser login
+
+The gateways overwrite `FAF-Region` with `global` or `ru`. With
+`regionalLoginEnabled`, the website, voting and the FAF NodeBB plugin
+use the configured regions and the request hostname to select a public
+Hydra and an exact callback. The issuer and token endpoint stay on the
+main domain. Website aliases each need their own callback to retain the
+browser session.
+
+Test on `faforever.xyz` first. Use images with regional login support,
+including the user service that fills in `{{domain}}` in registration
+mail. Publish the NodeBB plugin before restarting the forum. Check the
+Hydra client initialization jobs have succeeded and the pods have
+picked up their environment variables.
+
+1. In a fresh browser session, sign in from `www.ru`, `clans.ru`,
+   `voting.ru` and `forum.ru`. Verify Hydra, the user login page and
+   the final callback stay regional. Reload to check the session.
+2. Follow the activation email and the welcome email's Steam link.
+   Check the Steam realm and return URL use the same regional host.
+3. Repeat on the ordinary hosts. Check the voting client can request
+   the `vote` scope without casting a vote.
+
+To add a region, configure its gateway header, DNS and regional Hydra
+along with the `regions` list. Keep the header value and DNS label equal.
