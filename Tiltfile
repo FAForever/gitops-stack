@@ -17,7 +17,7 @@ base_domain = cfg.get("base-domain", "faforever.localhost")
 requested_run = cfg.get("run", [])
 
 run_groups = {
-    "client": ["faf-message-broker", "faf-lobby-server", "ergochat", "faf-api", "faf-game-service", "faf-rating-service", "faf-league-service", "faf-player-service", "faf-replay-server", "faf-icebreaker", "faf-user-service", "faf-matchmaker-service"]
+    "client": ["faf-message-broker", "ergochat", "faf-api", "faf-game-service", "faf-rating-service", "faf-matchmaker-service", "faf-league-service", "faf-player-service", "faf-replay-server", "faf-icebreaker", "faf-user-service", "faf-matchmaker-service"]
 }
 
 run_resources = []
@@ -452,10 +452,10 @@ league_service_deps = []
 league_service_labels = ["leagues"]
 proxy_local_service_if_set(service_name="faf-league-service", service_chart="apps/faf-league-service", service_namespace="faf-apps", service_deps=league_service_deps, service_labels=league_service_labels)
 
-lobby_server_deps = ["faf-db-migrations"]
-lobby_server_labels = ["lobby"]
-lobby_server_patch = {"HYDRA_JWKS_URI": "http://ory-hydra:4444/.well-known/jwks.json"}
-proxy_local_service_if_set(service_name="faf-lobby-server", service_chart="apps/faf-lobby-server", service_namespace="faf-apps", service_deps=lobby_server_deps, service_labels=lobby_server_labels, config_patch=lobby_server_patch)
+matchmaker_service_deps = ["faf-db-migrations"]
+matchmaker_service_labels = ["lobby"]
+matchmaker_service_patch = {"QUARKUS_LOG_CONSOLE_JSON_ENABLED": "false", "QUARKUS_LOG_CATEGORY__COM_FAFOREVER__LEVEL":"DEBUG"}
+proxy_local_service_if_set(service_name="faf-matchmaker-service", service_chart="apps/faf-matchmaker-service", service_namespace="faf-apps", service_deps=matchmaker_service_deps, service_labels=matchmaker_service_labels, config_patch=matchmaker_service_patch)
 
 message_broker_deps = ["ory-hydra"]
 message_broker_labels = ["lobby"]
